@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getInitials, getRoleLabel } from '@/lib/admin-view'
 import { formatCreatedAt } from '@/lib/datetime'
 import type { Meta, UserItem } from '@/types/api'
+import { UserActions } from './user-actions'
 
 function buildHref(page: number, query: Record<string, string | undefined>) {
   const params = new URLSearchParams()
@@ -16,10 +17,12 @@ export function UserTable({
   users,
   meta,
   query,
+  currentUserId,
 }: {
   users: UserItem[]
   meta?: Meta
   query: Record<string, string | undefined>
+  currentUserId: string
 }) {
   const page = meta?.page ?? 1
   const totalPages = meta?.total_pages ?? 0
@@ -28,14 +31,14 @@ export function UserTable({
 
   return (
     <div className="overflow-x-auto rounded-xl border bg-surface">
-      <table className="w-full min-w-[760px] text-left text-sm">
+      <table className="w-full min-w-[840px] text-left text-sm">
         <thead className="border-b text-xs uppercase tracking-wide text-muted">
           <tr>
             <th className="px-5 py-3 font-medium">Usuario</th>
             <th className="px-5 py-3 font-medium">Email</th>
             <th className="px-5 py-3 font-medium">Rol</th>
             <th className="px-5 py-3 font-medium">Alta</th>
-            <th className="px-5 py-3 font-medium">Estado</th>
+            <th className="px-5 py-3 font-medium">Acciones</th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -46,10 +49,16 @@ export function UserTable({
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold">
                     {getInitials(user.full_name)}
                   </span>
-                  <span className="font-medium">{user.full_name}</span>
+                  <span className="max-w-[14rem] truncate font-medium" title={user.full_name}>
+                    {user.full_name}
+                  </span>
                 </div>
               </td>
-              <td className="px-5 py-4 text-muted">{user.email}</td>
+              <td className="px-5 py-4 text-muted">
+                <span className="block max-w-[18rem] truncate" title={user.email}>
+                  {user.email}
+                </span>
+              </td>
               <td className="px-5 py-4">
                 <span className="rounded-full border px-2.5 py-1 text-xs">
                   {getRoleLabel(user.role)}
@@ -57,9 +66,7 @@ export function UserTable({
               </td>
               <td className="px-5 py-4 text-muted">{formatCreatedAt(user.created_at)}</td>
               <td className="px-5 py-4">
-                <span className={user.is_active ? 'text-emerald-700' : 'text-red-700'}>
-                  {user.is_active ? 'Activo' : 'Inactivo'}
-                </span>
+                <UserActions user={user} currentUserId={currentUserId} />
               </td>
             </tr>
           ))}

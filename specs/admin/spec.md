@@ -5,7 +5,7 @@
 **Requisitos:** RF-FE-10 a RF-FE-13 (propuestos; alta en el catálogo fuera de este cambio)
 **Depende de:** F1, F2 y Fase 0; reutiliza F4 (formateo de membresías), F5 (feedback de cancelación) y F6 (fechas)
 **Rutas:** `/admin`, `/admin/users`, `/admin/schedule`, `/admin/schedule/[wodId]`, `/admin/memberships`
-**Endpoint principal:** `GET /users`, `GET /wods`, `GET /wods/:wod_id/bookings`, `GET /memberships`
+**Endpoint principal:** `GET /users`, `PATCH /users/:user_id`, `DELETE /users/:user_id`, `GET /wods`, `GET /wods/:wod_id/bookings`, `GET /memberships`
 
 ---
 
@@ -94,10 +94,12 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | RN-FE-ADM-02 | `Panel general` enlaza a `/` y lo resuelve F3. F7 no vuelve a implementar métricas, saludos ni cards del dashboard. |
 | RN-FE-ADM-03 | El menú lateral de cinco ítems lo aporta F2. F7 solo agrega una navegación secundaria dentro de `/admin` para las subvistas; no renderiza un sidebar alternativo. |
 | RN-FE-ADM-04 | Toda lectura autenticada usa el cliente HTTP único con `cache: 'no-store'`. Ningún componente llama a `fetch` directo contra la API. |
-| RN-FE-ADM-05 | La tabla de usuarios es paginada en servidor: `page` ≥ 1, `limit` 1–100, `q` 1–100, `sort` ∈ `created_at`/`full_name`/`email` y `order` ∈ `asc`/`desc`. El total de páginas sale de `meta.total_pages`; nunca de `data.length`. |
-| RN-FE-ADM-06 | Las métricas de usuarios se obtienen con `GET /users?limit=1` más tres consultas con `role=ATHLETE`, `role=COACH` y `role=ADMIN`, usando `meta.total` de cada una. No se aplica `is_active` por defecto. `COACH` se etiqueta «Entrenadores». |
+| RN-FE-ADM-05 | La tabla de usuarios es paginada en servidor y pide `is_active=true`: `page` ≥ 1, `limit` 1–100, `q` 1–100, `sort` ∈ `created_at`/`full_name`/`email` y `order` ∈ `asc`/`desc`. El total de páginas sale de `meta.total_pages`; nunca de `data.length`. |
+| RN-FE-ADM-06 | Las métricas de usuarios se obtienen con `GET /users?limit=1&is_active=true` más tres consultas con `role=ATHLETE`, `role=COACH` y `role=ADMIN`, usando `meta.total` de cada una. Sólo se cuentan usuarios activos. `COACH` se etiqueta «Entrenadores». |
 | RN-FE-ADM-07 | `+ Nuevo` abre un diálogo con `POST /users/register`. Siendo ADMIN se envía `role`; el registro no emite token, por lo que no se inicia sesión ni se redirige al dashboard. Tras `201` se refresca el listado. |
 | RN-FE-ADM-08 | Errores de alta mapeados por `error.code`: `USER_EMAIL_TAKEN` marca el campo `email`; `VALIDATION_ERROR` usa `error.details[].field`; `USER_ROLE_NOT_ALLOWED` y `AUTH_FORBIDDEN` muestran acceso restringido; `RATE_LIMITED` respeta `Retry-After`. |
+| RN-FE-ADM-32 | La columna `Acciones` ofrece `Editar` y `Eliminar` por fila; no hay columna `Estado`. `Editar` abre un diálogo precargado con nombre, teléfono, contacto y rol; `email` queda solo lectura. Tras guardar se refresca el listado conservando filtros y página. |
+| RN-FE-ADM-33 | `Eliminar` pide confirmación y ejecuta una baja lógica (`is_active = false`); la fila desaparece del listado porque sólo se consultan activos. Se deshabilita en la fila del ADMIN en sesión. Un ADMIN tampoco puede cambiar su propio rol. |
 | RN-FE-ADM-09 | `Ver vencidas` apunta a `/admin/memberships?status=EXPIRED` como hipótesis; se deja un `TODO` hasta confirmar si en realidad refiere a membresías vencidas de cada usuario. |
 | RN-FE-ADM-10 | `Hoy, 09:12` se calcula desde `created_at` con `America/Asuncion`. Como el DTO no expone última actividad, la columna se rotula «Alta» bajo hipótesis; no se inventa un campo `last_seen`. |
 | RN-FE-ADM-11 | La agenda usa por defecto lunes → viernes de la semana actual en `America/Asuncion`, convertido a ISO UTC para `from`/`to`. El rango máximo es 31 días; los textos `26 - 30 de octubre` y `LUN 26` son ejemplos generados desde la fecha, no constantes. |
@@ -294,7 +296,7 @@ Escenario: Usuario sin rol ADMIN
 
 | Pantalla | Endpoints | Archivo de contrato |
 |----------|-----------|---------------------|
-| Usuarios | `GET /users`, `GET /users/:id`, `POST /users/register` | `box-core/specs/users/api.md` |
+| Usuarios | `GET /users`, `GET /users/:id`, `POST /users/register`, `PATCH /users/:id`, `DELETE /users/:id` | `box-core/specs/users/api.md` |
 | Agenda | `GET /wods`, `GET /users?is_active=true`, `POST /wods`, `PATCH /wods/:id`, `DELETE /wods/:id` | `box-core/specs/wods/api.md` y `users/api.md` |
 | Detalle y espera | `GET /wods/:id`, `GET /wods/:id/bookings`, `DELETE /bookings/:id` | `box-core/specs/wods/api.md` y `bookings/api.md` |
 | Membresías ADMIN | `GET /memberships`, `POST /memberships`, `PATCH /memberships/:id/status` | `box-core/specs/memberships/api.md` |

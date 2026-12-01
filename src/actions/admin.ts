@@ -1,8 +1,9 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { ApiError } from '@/api/client'
 import { cancelWod, createWod, updateWod } from '@/api/admin-wods'
-import { registerUser } from '@/api/admin-users'
+import { deleteUser, registerUser, updateUser } from '@/api/admin-users'
 import { cancelBooking as removeBooking } from '@/api/admin-bookings'
 import {
   createMembership,
@@ -20,6 +21,13 @@ type CreateUserInput = {
   full_name: string
   phone?: string
   emergency_contact?: string
+  role?: 'ATHLETE' | 'COACH' | 'ADMIN'
+}
+
+export type UpdateUserInput = {
+  full_name?: string
+  phone?: string | null
+  emergency_contact?: string | null
   role?: 'ATHLETE' | 'COACH' | 'ADMIN'
 }
 
@@ -77,7 +85,24 @@ export async function createUserAction(input: CreateUserInput) {
   if (!user) {
     return actionFailure('AUTH_TOKEN_EXPIRED', getErrorMessage('AUTH_TOKEN_EXPIRED'))
   }
-  return run((token) => registerUser(token, input))
+  const result = await run((token) => registerUser(token, input))
+  if (result.ok) revalidatePath('/admin/users')
+  return result
+}
+
+export async function updateUserAction(userId: string, input: UpdateUserInput) {
+  const result = await run(
+    (token) => updateUser(token, userId, input),
+    () => 'Usuario actualizado',
+  )
+  if (result.ok) revalidatePath('/admin/users')
+  return result
+}
+
+export async function deleteUserAction(userId: string) {
+  const result = await run((token) => deleteUser(token, userId))
+  if (result.ok) revalidatePath('/admin/users')
+  return result
 }
 
 export async function createWodAction(input: CreateWodInput) {

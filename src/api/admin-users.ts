@@ -38,3 +38,26 @@ export async function registerUser(token: string, payload: RegisterUserPayload) 
   })
   return data
 }
+
+export type UpdateUserPayload = {
+  full_name?: string
+  phone?: string | null
+  emergency_contact?: string | null
+  role?: Role
+}
+
+export async function updateUser(token: string, userId: string, payload: UpdateUserPayload) {
+  const { data } = await apiRequest<UserItem>(`/users/${userId}`, {
+    method: 'PATCH',
+    token,
+    body: payload,
+  })
+  return data
+}
+
+export async function deleteUser(token: string, userId: string) {
+  return apiRequest<{ user_id: string; is_active: boolean }>(`/users/${userId}`, {
+    method: 'DELETE',
+    token,
+  })
+}
