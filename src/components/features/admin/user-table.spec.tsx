@@ -13,6 +13,11 @@ vi.mock('next/link', () => ({
   }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) =>
     createElement('a', { href, ...props }, children),
 }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('@/actions/admin', () => ({
+  updateUserAction: vi.fn(),
+  deleteUserAction: vi.fn(),
+}))
 
 afterEach(cleanup)
 
@@ -38,17 +43,31 @@ const meta = (overrides: Partial<Meta> = {}): Meta => ({
 
 describe('UserTable', () => {
   it('muestra nombre, rol y Alta con la etiqueta del box', () => {
-    render(<UserTable users={[user]} meta={meta()} query={{}} />)
+    render(<UserTable users={[user]} meta={meta()} query={{}} currentUserId="otro" />)
 
     expect(screen.getByText('Camila Ruiz')).toBeInTheDocument()
     expect(screen.getByText('camila@box-core.test')).toBeInTheDocument()
     expect(screen.getByText('Entrenador')).toBeInTheDocument()
-    expect(screen.getByText('Activo')).toBeInTheDocument()
     expect(screen.getAllByText(/Hoy, \d{2}:\d{2}/).length).toBeGreaterThan(0)
   })
 
+  it('no muestra la columna Estado ni etiquetas de baja', () => {
+    render(
+      <UserTable
+        users={[{ ...user, is_active: false }]}
+        meta={meta()}
+        query={{}}
+        currentUserId="otro"
+      />,
+    )
+
+    expect(screen.queryByRole('columnheader', { name: 'Estado' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Activo')).not.toBeInTheDocument()
+    expect(screen.queryByText('Inactivo')).not.toBeInTheDocument()
+  })
+
   it('deshabilita «siguiente» cuando meta.total_pages === 0', () => {
-    render(<UserTable users={[]} meta={meta({ total: 0, total_pages: 0 })} query={{}} />)
+    render(<UserTable users={[]} meta={meta({ total: 0, total_pages: 0 })} query={{}} currentUserId="otro" />)
 
     expect(screen.queryByRole('link', { name: 'siguiente' })).not.toBeInTheDocument()
     expect(screen.getByText('siguiente')).toHaveClass('text-muted')
@@ -61,6 +80,7 @@ describe('UserTable', () => {
         users={[user]}
         meta={meta({ page: 1, total: 60, total_pages: 3 })}
         query={{ q: 'Camila', role: 'COACH' }}
+        currentUserId="otro"
       />,
     )
 
@@ -72,9 +92,25 @@ describe('UserTable', () => {
 
   it('deshabilita «siguiente» en la última página', () => {
     render(
-      <UserTable users={[user]} meta={meta({ page: 3, total: 60, total_pages: 3 })} query={{}} />,
+      <UserTable users={[user]} meta={meta({ page: 3, total: 60, total_pages: 3 })} query={{}} currentUserId="otro" />,
     )
 
     expect(screen.queryByRole('link', { name: 'siguiente' })).not.toBeInTheDocument()
+  })
+
+  it('muestra Editar y Eliminar habilitados para otra fila', () => {
+    render(<UserTable users={[user]} meta={meta()} query={{}} currentUserId="otro" />)
+
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeEnabled()
+    expect(screen.getByRole('columnheader', { name: 'Acciones' })).toBeInTheDocument()
+  })
+
+  it('deshabilita Eliminar en la fila del ADMIN en sesión', () => {
+    render(<UserTable users={[user]} meta={meta()} query={{}} currentUserId="u-1" />)
+
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeDisabled()
+    expect(screen.getByText('No podés eliminar tu propia cuenta')).toBeInTheDocument()
   })
 })

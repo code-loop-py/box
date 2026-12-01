@@ -54,6 +54,8 @@ Reglas del cliente:
 | `GET` | `/users` | ADMIN | Usuarios / hub | Listado, métricas y selector de coaches |
 | `GET` | `/users/:user_id` | ADMIN | Usuarios | Detalle opcional de una persona |
 | `POST` | `/users/register` | Público / ADMIN | Usuarios | `+ Nuevo`; F7 envía `role` |
+| `PATCH` | `/users/:user_id` | ADMIN | Usuarios | `Editar`: datos personales, rol y estado |
+| `DELETE` | `/users/:user_id` | ADMIN | Usuarios | `Eliminar`: baja lógica (`is_active = false`) |
 | `GET` | `/users/me` | Todos | Shell F2 | Perfil del administrador; F7 no lo vuelve a pedir |
 | `GET` | `/wods` | Todos | Agenda | Turnos del rango semanal |
 | `POST` | `/wods` | COACH, ADMIN | Agenda | `Crear turno` |
@@ -170,6 +172,19 @@ Headers: `Content-Type: application/json` y, desde F7, `Authorization: Bearer <t
 | 409 | `USER_EMAIL_TAKEN` | Error en `email` con copy concreto |
 | 429 | `RATE_LIMITED` | Deshabilitar envío y mostrar segundos de `Retry-After` |
 | 500 | `INTERNAL_ERROR` | `request_id` + «Reintentar» |
+
+### 3.4 `PATCH /users/:user_id`
+
+- Path param: UUID v4. Body parcial; `email` y `password` no se envían.
+- `full_name` 2–150; `phone` y `emergency_contact` aceptan `null` para limpiar; `role` ∈ `ATHLETE`/`COACH`/`ADMIN`. La UI no envía `is_active`: la baja sólo se hace con `DELETE`.
+- Un ADMIN omita `role` cuando se edita a sí mismo; el backend respondería `USER_SELF_ROLE_CHANGE`.
+- Respuesta `200`: el `UserResponseDto` actualizado. Errores: `VALIDATION_ERROR`, `AUTH_*`, `AUTH_FORBIDDEN`, `USER_NOT_FOUND`, `USER_LAST_ADMIN`, `USER_SELF_*`, `RATE_LIMITED`, `INTERNAL_ERROR`.
+
+### 3.5 `DELETE /users/:user_id`
+
+- Baja lógica: `is_active = false`; no elimina la fila. Idempotente.
+- Respuesta `200`: `UserResponseDto` con `is_active: false` y `message: "Usuario dado de baja."`.
+- Errores: `VALIDATION_ERROR`, `AUTH_*`, `AUTH_FORBIDDEN`, `USER_NOT_FOUND`, `USER_SELF_DELETE`, `RATE_LIMITED`, `INTERNAL_ERROR`. El botón `Eliminar` se deshabilita en la fila del ADMIN en sesión.
 
 ---
 

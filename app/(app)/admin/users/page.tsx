@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { ErrorPanel, EmptyState } from '@/components/ui/state-panels'
 import { getUserMetrics } from '@/lib/admin-view'
 import { getErrorMessage } from '@/lib/errors'
-import { getToken } from '@/lib/session'
+import { getCurrentUser, getToken } from '@/lib/session'
 import type { Role } from '@/types/api'
 
 export const metadata: Metadata = {
@@ -51,12 +51,13 @@ async function loadUsers(
   role?: Role,
 ): Promise<LoadResult> {
   try {
+    // La baja es lógica: el listado y las métricas sólo cuentan usuarios activos.
     const [all, athletes, coaches, admins, list] = await Promise.all([
-      listUsers(token, { limit: 1 }),
-      listUsers(token, { limit: 1, role: 'ATHLETE' }),
-      listUsers(token, { limit: 1, role: 'COACH' }),
-      listUsers(token, { limit: 1, role: 'ADMIN' }),
-      listUsers(token, { page, limit: 20, q, role }),
+      listUsers(token, { limit: 1, is_active: true }),
+      listUsers(token, { limit: 1, role: 'ATHLETE', is_active: true }),
+      listUsers(token, { limit: 1, role: 'COACH', is_active: true }),
+      listUsers(token, { limit: 1, role: 'ADMIN', is_active: true }),
+      listUsers(token, { page, limit: 20, q, role, is_active: true }),
     ])
     return { ok: true, data: { all, athletes, coaches, admins, list } }
   } catch (error) {
@@ -83,6 +84,8 @@ async function UsersSection({ searchParams }: { searchParams: Promise<Search> })
 
   const token = await getToken()
   if (!token) redirect('/login')
+  const currentUser = await getCurrentUser()
+  if (!currentUser) redirect('/login')
 
   const result = await loadUsers(token, page, q, role)
   if (!result.ok) {
@@ -150,7 +153,12 @@ async function UsersSection({ searchParams }: { searchParams: Promise<Search> })
             description="Probá con otro término de búsqueda o dalo de alta con «+ Nuevo»."
           />
         ) : (
-          <UserTable users={list.users} meta={list.meta} query={query} />
+          <UserTable
+            users={list.users}
+            meta={list.meta}
+            query={query}
+            currentUserId={currentUser.user_id}
+          />
         )}
       </div>
     </div>

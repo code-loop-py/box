@@ -22,7 +22,7 @@ export function ConfirmDialog({
   onSuccessNotice?: (message: string) => void
 }) {
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ActionResult | null>(null)
 
   async function handleConfirm() {
     setPending(true)
@@ -30,10 +30,10 @@ export function ConfirmDialog({
     const result = await onConfirm()
     setPending(false)
     if (!result.ok) {
-      setError(result.message ?? 'No se pudo completar la acción.')
+      setError(result)
       return
     }
-    if (result.message) onSuccessNotice?.(result.message)
+    onSuccessNotice?.(result.message ?? '')
     onCancel()
   }
 
@@ -42,7 +42,9 @@ export function ConfirmDialog({
       <p className="text-sm leading-6 text-muted">{description}</p>
       {error && (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {error}
+          {error.code ? `[${error.code}] ` : ''}
+          {error.message ?? 'No se pudo completar la acción.'}
+          {error.requestId && <span className="mt-1 block font-mono text-xs">{error.requestId}</span>}
         </p>
       )}
       <div className="mt-6 flex justify-end gap-2">
