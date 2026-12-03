@@ -429,7 +429,8 @@ test.describe.serial('F7 · Administración', () => {
     await dialog.getByLabel('Nombre completo').fill(fullName)
     await dialog.getByLabel('Email').fill(email)
     await dialog.getByLabel('Contraseña').fill(PASSWORD)
-    await dialog.getByLabel('Rol').selectOption('COACH')
+    await dialog.getByRole('combobox', { name: 'Rol' }).click()
+    await page.getByRole('option', { name: 'Entrenador' }).click()
     await dialog.getByRole('button', { name: 'Crear usuario' }).click()
     await expect(dialog).toHaveCount(0)
 
@@ -465,15 +466,17 @@ test.describe.serial('F7 · Administración', () => {
 
     await expect(page.getByText(weekLabel(seeded.today), { exact: true })).toBeVisible()
     const filter = page.getByRole('combobox', { name: /Tipo/ })
-    await expect(filter).toHaveValue('todos')
+    await expect(filter).toContainText('todos')
     expect(page.url()).not.toContain('type=')
 
     if (seeded.filterInWeek) {
-      await filter.selectOption({ label: seeded.filterTitles[0] })
+      await filter.click()
+      await page.getByRole('option', { name: seeded.filterTitles[0] }).click()
       await expect(page.getByRole('link', { name: seeded.filterTitles[0] })).toBeVisible()
       await expect(page.getByRole('link', { name: seeded.filterTitles[1] })).toHaveCount(0)
       expect(page.url(), 'El filtro es local: no debe enviar type').not.toContain('type=')
-      await filter.selectOption('todos')
+      await filter.click()
+      await page.getByRole('option', { name: 'todos' }).click()
     }
 
     const validTitle = `${PREFIX} UI válido`
@@ -553,7 +556,7 @@ test.describe.serial('F7 · Administración', () => {
     ).toBeTruthy()
   })
 
-  test('membresías ADMIN: métricas pendientes, registro de pago y transición inválida', async ({
+  test('membresías ADMIN: métricas dinámicas, registro de pago y transición inválida', async ({
     page,
   }) => {
     await page.goto('/admin/memberships')
@@ -562,12 +565,19 @@ test.describe.serial('F7 · Administración', () => {
       page.getByRole('heading', { level: 1, name: 'Membresías y pagos mensuales' }),
     ).toBeVisible()
     await expect(page.getByText('Vigencias claras. Cuentas al día.')).toBeVisible()
-    await expect(page.getByText('Pendiente de confirmación').first()).toBeVisible()
+
+    const metrics = page.getByTestId('membership-metrics')
+    await expect(metrics).toContainText('Membresías vigentes')
+    await expect(metrics).toContainText('Membresías vencidas')
+    await expect(metrics).toContainText('Pagos registrados')
+    await expect(metrics).toContainText('Total cobrado')
+    await expect(metrics).not.toContainText('Pendiente de confirmación')
 
     const planName = `${PREFIX} Pago UI`
     await page.getByRole('button', { name: 'Registrar pago' }).click()
     const dialog = page.getByRole('dialog', { name: 'Registrar pago' })
-    await dialog.getByLabel('Atleta').selectOption(seeded.detail.athlete1.user_id)
+    await dialog.getByRole('combobox', { name: 'Atleta' }).click()
+    await page.getByRole('option', { name: seeded.detail.athlete1.full_name }).click()
     await dialog.getByLabel('Plan').fill(planName)
     await dialog.getByLabel('Importe').fill('150000')
     await dialog.getByLabel('Desde').fill(seeded.today)
@@ -583,6 +593,13 @@ test.describe.serial('F7 · Administración', () => {
       saved.body.data?.some((membership) => membership.plan_name === planName),
       `No se registró el pago ${planName}`,
     ).toBeTruthy()
+
+    await page.goto(`/admin/memberships?user_id=${seeded.detail.athlete1.user_id}`)
+    const paymentRow = page.getByRole('row').filter({ hasText: planName })
+    await expect(paymentRow).toContainText(seeded.detail.athlete1.full_name)
+    await expect(paymentRow).not.toContainText(
+      seeded.detail.athlete1.user_id.slice(0, 8),
+    )
 
     // La UI no ofrece CANCELLED → ACTIVE: se verifica en la fila y en el backend.
     await page.goto(

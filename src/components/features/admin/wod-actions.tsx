@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { cancelWodAction, updateWodAction } from '@/actions/admin'
 import { ConfirmDialog } from '@/components/features/admin/confirm-dialog'
 import { Modal } from '@/components/ui/modal'
+import { SelectField } from '@/components/ui/select-field'
 import { zonedDateTimeToIso } from '@/lib/datetime'
 import type { Wod } from '@/types/api'
 
@@ -21,6 +22,7 @@ export function WodActions({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [coachId, setCoachId] = useState(wod.coach_id ?? '')
 
   const date = wod.start_time.slice(0, 10)
   const startTime = new Intl.DateTimeFormat('en-GB', {
@@ -115,21 +117,15 @@ export function WodActions({
               defaultValue={wod.max_capacity}
               required
             />
-            <label className="block text-sm font-medium">
-              Entrenador
-              <select
-                name="coach_id"
-                defaultValue={wod.coach_id ?? ''}
-                className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm"
-              >
-                <option value="">Sin asignar</option>
-                {coaches.map((coach) => (
-                  <option key={coach.user_id} value={coach.user_id}>
-                    {coach.full_name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Entrenador"
+              name="coach_id"
+              value={coachId}
+              onValueChange={setCoachId}
+              options={coaches.map((coach) => ({ value: coach.user_id, label: coach.full_name }))}
+              noneLabel="Sin asignar"
+              placeholder="Sin asignar"
+            />
           </div>
           {error && (
             <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">

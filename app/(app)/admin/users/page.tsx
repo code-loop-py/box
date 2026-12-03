@@ -9,6 +9,7 @@ import { CreateUserTrigger } from '@/components/features/admin/create-user-trigg
 import { UserMetrics } from '@/components/features/admin/user-metrics'
 import { UserTable } from '@/components/features/admin/user-table'
 import { PageHeader } from '@/components/ui/page-header'
+import { FilterSelect } from '@/components/ui/select-field'
 import { ErrorPanel, EmptyState } from '@/components/ui/state-panels'
 import { getUserMetrics } from '@/lib/admin-view'
 import { getErrorMessage } from '@/lib/errors'
@@ -130,17 +131,19 @@ async function UsersSection({ searchParams }: { searchParams: Promise<Search> })
           placeholder="Buscar por nombre o email"
           className="min-w-64 flex-1 rounded-lg border bg-white px-3 py-2.5 text-sm"
         />
-        <select
+        <FilterSelect
           name="role"
-          aria-label="Filtrar por rol"
-          defaultValue={role ?? ''}
-          className="rounded-lg border bg-white px-3 py-2.5 text-sm"
-        >
-          <option value="">Todos los roles</option>
-          <option value="ATHLETE">Atleta</option>
-          <option value="COACH">Entrenador</option>
-          <option value="ADMIN">Administrador</option>
-        </select>
+          label="Filtrar por rol"
+          value={role}
+          placeholder="Todos los roles"
+          allLabel="Todos los roles"
+          options={[
+            { value: 'ATHLETE', label: 'Atleta' },
+            { value: 'COACH', label: 'Entrenador' },
+            { value: 'ADMIN', label: 'Administrador' },
+          ]}
+          className="w-44"
+        />
         <button type="submit" className="rounded-lg border px-4 py-2.5 text-sm">
           Buscar
         </button>

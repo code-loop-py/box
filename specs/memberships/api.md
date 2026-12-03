@@ -98,14 +98,14 @@ type CreateMembershipRequest = {
 
 ## 5. Métricas de la vista ADMIN
 
-| Valor del diseño | Origen propuesto | Estado |
-|------------------|------------------|--------|
-| `130` | `meta.total` de `GET /memberships?status=ACTIVE&limit=1` | Hipótesis |
-| `18` | `meta.total` con otro filtro de estado/vencimiento | Hipótesis |
-| `130` | `meta.total` sin filtro | Hipótesis |
-| `$6.240.000` | Suma de `amount_paid` del rango | Hipótesis |
+| Card | Origen | Estado |
+|------|--------|--------|
+| `Membresías vigentes` | Filas con `status === 'ACTIVE'` del filtro actual | Implementado |
+| `Membresías vencidas` | Filas con `status === 'EXPIRED'` del filtro actual | Implementado |
+| `Pagos registrados` | `meta.total` del filtro actual | Implementado |
+| `Total cobrado` | Suma de `amount_paid` de todas las filas del filtro | Implementado |
 
-> Los rótulos no se leyeron con OCR. No cablear ninguna de estas tarjetas hasta confirmarlas; ver [`../shared/design-reference.md`](../shared/design-reference.md).
+> La UI recorre `GET /memberships` con `limit=100` para cubrir todas las páginas del filtro. No hay endpoint de agregación ni cambios en el contrato. Ver [`../shared/design-reference.md`](../shared/design-reference.md).
 
 ---
 

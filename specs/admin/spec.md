@@ -66,7 +66,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | Texto / dato de la captura | Implementación |
 |----------------------------|----------------|
 | `Membresías y pagos mensuales`, `Vigencias claras. Cuentas al día.` | Título y subtítulo de `/admin/memberships` |
-| `130`, `18`, `130`, `$6.240.000` | Valores del diseño. **Las etiquetas no se leyeron con fiabilidad**: se documentan como hipótesis en §6 y no se presenta ningún significado como verdadero. |
+| Cards de resumen | Se calculan desde el mismo conjunto filtrado que la tabla: «Membresías vigentes» (`ACTIVE`), «Membresías vencidas» (`EXPIRED`), «Pagos registrados» (total filtrado) y «Total cobrado» (suma de `amount_paid`). |
 | `Registrar pago` | `POST /memberships` con `Idempotency-Key` |
 | Listado de membresías | `GET /memberships` con filtros `user_id`, `status`, `from`, `to`, paginación y orden |
 
@@ -99,7 +99,8 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | RN-FE-ADM-07 | `+ Nuevo` abre un diálogo con `POST /users/register`. Siendo ADMIN se envía `role`; el registro no emite token, por lo que no se inicia sesión ni se redirige al dashboard. Tras `201` se refresca el listado. |
 | RN-FE-ADM-08 | Errores de alta mapeados por `error.code`: `USER_EMAIL_TAKEN` marca el campo `email`; `VALIDATION_ERROR` usa `error.details[].field`; `USER_ROLE_NOT_ALLOWED` y `AUTH_FORBIDDEN` muestran acceso restringido; `RATE_LIMITED` respeta `Retry-After`. |
 | RN-FE-ADM-32 | La columna `Acciones` ofrece `Editar` y `Eliminar` por fila; no hay columna `Estado`. `Editar` abre un diálogo precargado con nombre, teléfono, contacto y rol; `email` queda solo lectura. Tras guardar se refresca el listado conservando filtros y página. |
-| RN-FE-ADM-33 | `Eliminar` pide confirmación y ejecuta una baja lógica (`is_active = false`); la fila desaparece del listado porque sólo se consultan activos. Se deshabilita en la fila del ADMIN en sesión. Un ADMIN tampoco puede cambiar su propio rol. |
+| RN-FE-ADM-33 | `Eliminar` pide confirmación y ejecuta una baja lógica (`is_active = false`); la fila desaparece del listado porque sólo se consultan activos. En la fila del ADMIN en sesión, el mismo diálogo explica que no puede darse de baja a sí mismo y no ofrece la acción destructiva. Un ADMIN tampoco puede cambiar su propio rol. |
+| RN-FE-ADM-34 | La tabla de membresías muestra el `full_name` del atleta, resuelto desde `GET /users` o `GET /users/:user_id`; usa el `user_id` abreviado sólo como fallback si el nombre no se puede resolver. |
 | RN-FE-ADM-09 | `Ver vencidas` apunta a `/admin/memberships?status=EXPIRED` como hipótesis; se deja un `TODO` hasta confirmar si en realidad refiere a membresías vencidas de cada usuario. |
 | RN-FE-ADM-10 | `Hoy, 09:12` se calcula desde `created_at` con `America/Asuncion`. Como el DTO no expone última actividad, la columna se rotula «Alta» bajo hipótesis; no se inventa un campo `last_seen`. |
 | RN-FE-ADM-11 | La agenda usa por defecto lunes → viernes de la semana actual en `America/Asuncion`, convertido a ISO UTC para `from`/`to`. El rango máximo es 31 días; los textos `26 - 30 de octubre` y `LUN 26` son ejemplos generados desde la fecha, no constantes. |
@@ -113,8 +114,8 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | RN-FE-ADM-19 | Editar un turno usa `PATCH /wods/:id`; cancelarlo usa `DELETE /wods/:id` con confirmación y muestra `cancelled_bookings`. No se ofrecen acciones sobre turnos iniciados: se respeta `WOD_ALREADY_STARTED`. |
 | RN-FE-ADM-20 | La subvista de membresías usa `GET /memberships` (ADMIN) y `POST /memberships`. F7 envía siempre una `Idempotency-Key` estable por intención, aunque el backend la acepta como opcional; no se espera un 400 por omitirla. No modifica `/memberships` de F4, que sigue consumiendo `/memberships/me`. |
 | RN-FE-ADM-21 | El cambio de estado usa `PATCH /memberships/:id/status` solo con `ACTIVE`, `FROZEN` o `CANCELLED`. No existe acción para `EXPIRED`: ese estado lo asigna el job del backend. Una transición inválida muestra `MEMBERSHIP_INVALID_TRANSITION`. |
-| RN-FE-ADM-22 | Las cuatro métricas de membresías se muestran con etiqueta «Pendiente de confirmación» mientras no se valide su significado. `$6.240.000` no se presenta como `amount_paid` de un único pago: supera el máximo de 1 000 000 por registro del contrato. |
-| RN-FE-ADM-23 | `GET /memberships` filtra por `from`/`to` sobre `end_date`, no sobre fecha de pago. No se suman páginas parciales para simular totales de cobros. |
+| RN-FE-ADM-22 | Las cuatro métricas de membresías se derivan del mismo conjunto filtrado que la tabla: «Membresías vigentes» cuenta `ACTIVE`, «Membresías vencidas» cuenta `EXPIRED`, «Pagos registrados» usa el total del filtro y «Total cobrado» suma `amount_paid` de todas las filas. No hay valores fijos ni etiqueta «Pendiente de confirmación». |
+| RN-FE-ADM-23 | `GET /memberships` filtra por `from`/`to` sobre `end_date`, no sobre fecha de pago. Para que el total cobrado coincida con la tabla, la UI recorre todas las páginas del filtro con `limit=100`; nunca suma sólo la página visible. |
 | RN-FE-ADM-24 | Cada lista tiene cuatro estados: skeleton de carga, vacío con copy concreto, error con `error.code` + `request_id` y botón «Reintentar», y success. |
 | RN-FE-ADM-25 | Tablas con scroll horizontal en móvil y tarjetas apiladas < 768 px. Diálogos con `role="dialog"`, `aria-modal`, foco inicial y cierre con `Escape`; enlace activo con `aria-current="page"`. |
 | RN-FE-ADM-26 | Todo datetime viaja en UTC con `Z` y se presenta con `Intl.DateTimeFormat('es-PY', { timeZone: 'America/Asuncion' })`. Se reutilizan los helpers de F6 en vez de copiarlos. |
@@ -266,8 +267,8 @@ Escenario: Subvista administrativa de membresías
   Dado un ADMIN autenticado
   Cuando abre /admin/memberships
   Entonces ve "Membresías y pagos mensuales", "Vigencias claras. Cuentas al día." y "Registrar pago"
-  Y ve 130, 18, 130 y $6.240.000 con etiqueta pendiente de confirmación
-  Y no presenta $6.240.000 como amount_paid de un único pago
+  Y ve "Membresías vigentes", "Membresías vencidas", "Pagos registrados" y "Total cobrado"
+  Y las cuatro cards coinciden con las filas y los importes del filtro actual
 
 Escenario: Registrar pago con idempotencia
   Dado el formulario "Registrar pago" con datos válidos
@@ -312,6 +313,7 @@ Todos los endpoints salvo `POST /users/register` usan JWT Bearer. En F7 el regis
 | Cupos y aforo | `WodResponseDto`: `max_capacity`, `confirmed_count`, `available_slots`, `waitlist_count` |
 | Participantes y posiciones | `GET /wods/:id/bookings`: `confirmed[]`, `waitlist[].position` |
 | Listado de membresías | `MembershipResponseDto` desde `GET /memberships` |
+| Cards de membresías | Mismo conjunto filtrado que la tabla, paginado internamente con `limit=100`: `status`, `amount_paid` y `meta.total` |
 
 ### 6.3 Hipótesis pendientes de confirmación
 
@@ -327,20 +329,20 @@ Todos los endpoints salvo `POST /users/register` usan JWT Bearer. En F7 el regis
 
 #### Métricas de membresías ADMIN
 
-Los rótulos de `130`, `18`, `130` y `$6.240.000` no se leyeron con fiabilidad. Se muestran los valores, pero **no se asigna un significado definitivo** hasta confirmarlo con el diseño:
+Las cards dejaron de ser valores fijos. Se calculan en el servidor de la UI desde el mismo conjunto filtrado que alimenta la tabla:
 
-| Valor | Hipótesis A | Hipótesis B | Fuente candidata |
-|-------|-------------|-------------|------------------|
-| `130` | Membresías `ACTIVE` | Atletas con membresía | `GET /memberships?status=ACTIVE&limit=1` / `GET /users?role=ATHLETE&limit=1` → `meta.total` |
-| `18` | Membresías `EXPIRED` | Membresías `FROZEN` | `GET /memberships?status=EXPIRED&limit=1` → `meta.total` |
-| `130` | Membresías con `end_date` en el mes | Total de pagos del mes | `GET /memberships?from=<YYYY-MM-DD>&to=<YYYY-MM-DD>&limit=1` → `meta.total` |
-| `$6.240.000` | Suma de importes del mes | Valor agregado del plan | `GET /memberships?from&to&limit=100` → suma de `amount_paid` **solo si se paginan todas las páginas** |
+| Card | Cálculo |
+|------|---------|
+| `Membresías vigentes` | Filas con `status === 'ACTIVE'` |
+| `Membresías vencidas` | Filas con `status === 'EXPIRED'` |
+| `Pagos registrados` | `meta.total` del filtro actual |
+| `Total cobrado` | Suma de `amount_paid` de todas las filas del filtro |
 
-Restricciones para esas hipótesis:
+Restricciones:
 
 - `from`/`to` de `GET /memberships` filtran `end_date`, no la fecha de cobro.
-- Un único registro admite `amount_paid ≤ 1 000 000`; por eso `$6.240.000` no puede ser el importe de un solo `POST /memberships`.
-- No se suma solo la primera página para mostrar un total aparente.
+- La suma recorre todas las páginas del filtro con `limit=100`; no se usa sólo la página visible.
+- No hay endpoint de agregación: el cálculo vive en la capa de presentación y no modifica el contrato del backend.
 
 ---
 

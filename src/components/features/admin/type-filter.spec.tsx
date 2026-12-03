@@ -1,5 +1,6 @@
 import { createElement } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WodScheduleList } from './wod-schedule-list'
 import type { AdminWodView } from '@/lib/admin-view'
@@ -42,7 +43,8 @@ afterEach(() => {
 })
 
 describe('TypeFilter en la agenda', () => {
-  it('parte en «Tipo: todos» y filtra sólo el arreglo cargado', () => {
+  it('parte en «Tipo: todos» y filtra sólo el arreglo cargado', async () => {
+    const user = userEvent.setup()
     render(
       <WodScheduleList
         wods={[wod('w1', 'Fuerza E2E'), wod('w2', 'Movilidad E2E')]}
@@ -50,29 +52,33 @@ describe('TypeFilter en la agenda', () => {
     )
 
     const select = screen.getByRole('combobox', { name: /Tipo/ })
-    expect(select).toHaveValue('todos')
+    expect(select).toHaveTextContent('todos')
     expect(screen.getByText('Fuerza E2E')).toBeInTheDocument()
     expect(screen.getByText('Movilidad E2E')).toBeInTheDocument()
 
-    fireEvent.change(select, { target: { value: 'MOVILIDAD' } })
+    await user.click(select)
+    await user.click(await screen.findByRole('option', { name: 'MOVILIDAD' }))
 
     expect(screen.queryByText('Fuerza E2E')).not.toBeInTheDocument()
     expect(screen.getByText('Movilidad E2E')).toBeInTheDocument()
     expect(screen.getByText('1 turnos en este rango')).toBeInTheDocument()
 
-    fireEvent.change(select, { target: { value: 'todos' } })
+    await user.click(select)
+    await user.click(await screen.findByRole('option', { name: 'todos' }))
     expect(screen.getByText('Fuerza E2E')).toBeInTheDocument()
   })
 
-  it('no agrega claves type a la query ni dispara fetches', () => {
+  it('no agrega claves type a la query ni dispara fetches', async () => {
+    const user = userEvent.setup()
     render(<WodScheduleList wods={[wod('w1', 'Fuerza E2E'), wod('w2', 'Movilidad E2E')]} />)
 
     const select = screen.getByRole('combobox', { name: /Tipo/ })
-    fireEvent.change(select, { target: { value: 'FUERZA' } })
+    await user.click(select)
+    await user.click(await screen.findByRole('option', { name: 'FUERZA' }))
 
     expect(window.location.search).toBe('')
     expect(window.location.href).not.toContain('type=')
     expect(vi.mocked(fetch)).not.toHaveBeenCalled()
-    expect(select).toHaveValue('FUERZA')
+    expect(select).toHaveTextContent('FUERZA')
   })
 })

@@ -34,6 +34,37 @@ export async function listMemberships(
   return { memberships: result.data, meta: result.meta }
 }
 
+const MAX_PAGE_SIZE = 100
+
+/**
+ * Recorre todas las páginas del filtro actual con `limit=100`.
+ * Las métricas usan este conjunto completo para no quedar desfasadas
+ * respecto del total y los importes de la tabla.
+ */
+export async function listAllMemberships(
+  token: string,
+  params: Omit<ListMembershipsParams, 'page' | 'limit'> = {},
+) {
+  const first = await listMemberships(token, {
+    ...params,
+    page: 1,
+    limit: MAX_PAGE_SIZE,
+  })
+  const totalPages = first.meta?.total_pages ?? 0
+  const memberships = [...first.memberships]
+
+  for (let page = 2; page <= totalPages; page += 1) {
+    const next = await listMemberships(token, {
+      ...params,
+      page,
+      limit: MAX_PAGE_SIZE,
+    })
+    memberships.push(...next.memberships)
+  }
+
+  return { memberships, meta: first.meta }
+}
+
 export async function createMembership(
   token: string,
   payload: CreateMembershipPayload,

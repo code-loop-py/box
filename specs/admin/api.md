@@ -184,7 +184,7 @@ Headers: `Content-Type: application/json` y, desde F7, `Authorization: Bearer <t
 
 - Baja lógica: `is_active = false`; no elimina la fila. Idempotente.
 - Respuesta `200`: `UserResponseDto` con `is_active: false` y `message: "Usuario dado de baja."`.
-- Errores: `VALIDATION_ERROR`, `AUTH_*`, `AUTH_FORBIDDEN`, `USER_NOT_FOUND`, `USER_SELF_DELETE`, `RATE_LIMITED`, `INTERNAL_ERROR`. El botón `Eliminar` se deshabilita en la fila del ADMIN en sesión.
+- Errores: `VALIDATION_ERROR`, `AUTH_*`, `AUTH_FORBIDDEN`, `USER_NOT_FOUND`, `USER_SELF_DELETE`, `RATE_LIMITED`, `INTERNAL_ERROR`. En la fila del ADMIN en sesión, el botón `Eliminar` abre el diálogo con el aviso de auto-eliminación y sin confirmación.
 
 ---
 
@@ -410,6 +410,8 @@ type AdminMembershipsResponse = {
 
 Errores: `VALIDATION_ERROR` (400), `AUTH_*` (401), `AUTH_FORBIDDEN` (403).
 
+> Las cards de resumen no tienen endpoint propio. La UI recorre `GET /memberships` con `limit=100` sobre el filtro actual y calcula «Membresías vigentes» (`ACTIVE`), «Membresías vencidas» (`EXPIRED`), «Pagos registrados» (`meta.total`) y «Total cobrado» (suma de `amount_paid`). Así las cards coinciden con la tabla completa y no sólo con la página visible.
+
 ### 6.2 `POST /memberships` — «Registrar pago»
 
 ```ts
@@ -494,4 +496,5 @@ Tras cualquier escritura exitosa: `router.refresh()`. Como las lecturas son `no-
 - `Idempotency-Key`: el backend la trata como opcional en `POST /memberships`; F7 la envía siempre para deduplicar. `POST /bookings` no se usa en F7 (solo se cancelan reservas).
 - `POST /users/register` es `@OptionalAuth()`: un token expirado adjunto provoca 401. El cliente de F7 no debe reenviar la cookie de sesión en esa llamada, o debe renovarla antes.
 - RBAC real: solo son ADMIN-only `GET /users`, `GET /users/:id`, `DELETE /wods/:id` y `GET/POST/PATCH /memberships`. `GET /wods`, `GET /wods/:id` y `GET /bookings/me` están disponibles para cualquier usuario autenticado. El bloqueo de F7 para ATHLETE es del layout, no un 403 universal del backend.
-- Pendiente de confirmar: significado de las cuatro métricas de membresías, origen de «Sala principal», taxonomía de «Tipo: todos», destino de «Ver vencidas» y correspondencia entre iniciales y nombres del OCR.
+- Pendiente de confirmar: origen de «Sala principal», taxonomía de «Tipo: todos», destino de «Ver vencidas» y correspondencia entre iniciales y nombres del OCR.
+- Las métricas de membresías ya tienen semántica definida y no dependen de un endpoint nuevo: se calculan en la UI desde el listado filtrado.

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createWodAction } from '@/actions/admin'
 import { Modal } from '@/components/ui/modal'
+import { SelectField } from '@/components/ui/select-field'
 import { zonedDateTimeToIso } from '@/lib/datetime'
 
 export function CreateWodForm({
@@ -21,6 +22,7 @@ export function CreateWodForm({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
+  const [coachId, setCoachId] = useState('')
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -81,18 +83,16 @@ export function CreateWodForm({
             error={fields.max_capacity}
             required
           />
-          <label className="block text-sm font-medium">
-            Entrenador
-            <select name="coach_id" className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm">
-              <option value="">Sin asignar</option>
-              {coaches.map((coach) => (
-                <option key={coach.user_id} value={coach.user_id}>
-                  {coach.full_name}
-                </option>
-              ))}
-            </select>
-            {fields.coach_id && <span className="mt-1 block text-xs text-red-700">{fields.coach_id}</span>}
-          </label>
+          <SelectField
+            label="Entrenador"
+            name="coach_id"
+            value={coachId}
+            onValueChange={setCoachId}
+            options={coaches.map((coach) => ({ value: coach.user_id, label: coach.full_name }))}
+            noneLabel="Sin asignar"
+            placeholder="Sin asignar"
+            error={fields.coach_id}
+          />
         </div>
 
         {(error || fields.start_time || fields.end_time) && (

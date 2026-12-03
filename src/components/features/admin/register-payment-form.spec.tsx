@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegisterPaymentForm } from './register-payment-form'
 
@@ -41,8 +42,9 @@ function renderForm(onClose = vi.fn()) {
   return { onClose, form: document.querySelector('form') as HTMLFormElement }
 }
 
-function fillValidForm() {
-  fireEvent.change(screen.getByLabelText('Atleta'), { target: { value: 'u-1' } })
+async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('combobox', { name: 'Atleta' }))
+  await user.click(await screen.findByRole('option', { name: /Camila Ruiz/ }))
   fireEvent.change(screen.getByLabelText('Plan'), { target: { value: 'Libre mensual' } })
   fireEvent.change(screen.getByLabelText('Importe'), { target: { value: '250000' } })
   fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-11-01' } })
@@ -56,6 +58,7 @@ async function submit(form: HTMLFormElement) {
 
 describe('RegisterPaymentForm', () => {
   it('reutiliza la Idempotency-Key en dos envíos y la regenera tras el conflicto confirmado', async () => {
+    const user = userEvent.setup()
     mocks.createMembershipAction
       .mockResolvedValueOnce({
         ok: false,
@@ -70,7 +73,7 @@ describe('RegisterPaymentForm', () => {
       .mockResolvedValueOnce({ ok: true })
 
     const { form, onClose } = renderForm()
-    fillValidForm()
+    await fillValidForm(user)
 
     await submit(form)
     await waitFor(() =>
@@ -106,6 +109,7 @@ describe('RegisterPaymentForm', () => {
   })
 
   it('decide por code/fields, no por el texto de message', async () => {
+    const user = userEvent.setup()
     mocks.createMembershipAction.mockResolvedValueOnce({
       ok: false,
       code: 'VALIDATION_ERROR',
@@ -114,7 +118,7 @@ describe('RegisterPaymentForm', () => {
     })
 
     const { form } = renderForm()
-    fillValidForm()
+    await fillValidForm(user)
     fireEvent.submit(form)
 
     expect(
@@ -127,5 +131,14 @@ describe('RegisterPaymentForm', () => {
       screen.queryByRole('button', { name: 'Generar nueva clave y reintentar' }),
     ).not.toBeInTheDocument()
     expect(mocks.createMembershipAction.mock.calls[0]?.[1]).toBe('key-1')
+  })
+
+  it('no envía el formulario sin atleta y muestra el error', async () => {
+    const { form } = renderForm()
+
+    fireEvent.submit(form)
+
+    expect(await screen.findByText('Seleccioná un atleta.')).toBeInTheDocument()
+    expect(mocks.createMembershipAction).not.toHaveBeenCalled()
   })
 })
