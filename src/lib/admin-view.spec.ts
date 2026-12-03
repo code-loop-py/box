@@ -6,6 +6,7 @@ import {
   getCreatedAtLabel,
   getInitials,
   getMembershipLabel,
+  getMembershipMetrics,
   getRoleLabel,
   getStatusLabel,
   getUserMetrics,
@@ -49,6 +50,29 @@ describe('admin-view', () => {
       entrenadores: 0,
       administradores: 0,
     })
+  })
+
+  it('getMembershipMetrics cuenta estados e importes del conjunto filtrado', () => {
+    expect(
+      getMembershipMetrics(
+        [
+          { status: 'ACTIVE', amount_paid: 100 },
+          { status: 'ACTIVE', amount_paid: 80 },
+          { status: 'EXPIRED', amount_paid: 50 },
+          { status: 'CANCELLED', amount_paid: 20 },
+        ],
+        4,
+      ),
+    ).toEqual({ total: 4, active: 2, expired: 1, totalAmount: 250 })
+  })
+
+  it('getMembershipMetrics usa la cantidad de filas cuando no recibe total', () => {
+    expect(
+      getMembershipMetrics([
+        { status: 'FROZEN', amount_paid: 10 },
+        { status: 'EXPIRED', amount_paid: 0 },
+      ]),
+    ).toEqual({ total: 2, active: 0, expired: 1, totalAmount: 10 })
   })
 
   it('getRoleLabel usa las etiquetas del diseño', () => {

@@ -189,7 +189,10 @@ Escenario: Cancelar la eliminación
 
 Escenario: El ADMIN no puede eliminarse a sí mismo
   Dado que la fila corresponde al usuario de la sesión
-  Entonces "Eliminar" está deshabilitado con la leyenda "No podés eliminar tu propia cuenta"
+  Cuando hace clic en "Eliminar"
+  Entonces el diálogo muestra "No podés eliminar tu propia cuenta"
+  Y no ofrece la acción destructiva
+  Y la tabla no muestra leyendas estáticas por fila
 
 Escenario: Un ADMIN no se desactiva ni cambia su propio rol
   Dado un ADMIN autenticado en /admin/users

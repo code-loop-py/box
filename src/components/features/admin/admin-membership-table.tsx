@@ -16,10 +16,12 @@ export function AdminMembershipTable({
   memberships,
   meta,
   query,
+  userNames,
 }: {
   memberships: Membership[]
   meta?: Meta
   query: Record<string, string | undefined>
+  userNames: Record<string, string>
 }) {
   const page = meta?.page ?? 1
   const totalPages = meta?.total_pages ?? 0
@@ -38,26 +40,42 @@ export function AdminMembershipTable({
           </tr>
         </thead>
         <tbody className="divide-y">
-          {rows.map((row) => (
-            <tr key={row.membership_id}>
-              <td className="px-5 py-4">
-                <Link href={`/admin/users?q=${encodeURIComponent(row.user_id)}`} className="font-mono text-xs">
-                  {row.user_id.slice(0, 8)}
-                </Link>
-              </td>
-              <td className="px-5 py-4 font-medium">{row.plan_name}</td>
-              <td className="px-5 py-4">{row.amountLabel}</td>
-              <td className="px-5 py-4 text-muted">
-                {row.startDateLabel} → {row.endDateLabel}
-              </td>
-              <td className="px-5 py-4">
-                <MembershipStatusSelect
-                  membershipId={row.membership_id}
-                  status={row.status}
-                />
-              </td>
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const fullName = userNames[row.user_id]
+            return (
+              <tr key={row.membership_id}>
+                <td className="px-5 py-4">
+                  {fullName ? (
+                    <Link
+                      href={`/admin/users?q=${encodeURIComponent(fullName)}`}
+                      className="font-medium"
+                      title={fullName}
+                    >
+                      {fullName}
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/admin/users?q=${encodeURIComponent(row.user_id)}`}
+                      className="font-mono text-xs"
+                    >
+                      {row.user_id.slice(0, 8)}
+                    </Link>
+                  )}
+                </td>
+                <td className="px-5 py-4 font-medium">{row.plan_name}</td>
+                <td className="px-5 py-4">{row.amountLabel}</td>
+                <td className="px-5 py-4 text-muted">
+                  {row.startDateLabel} → {row.endDateLabel}
+                </td>
+                <td className="px-5 py-4">
+                  <MembershipStatusSelect
+                    membershipId={row.membership_id}
+                    status={row.status}
+                  />
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
       <div className="flex items-center justify-between border-t px-5 py-3 text-sm">

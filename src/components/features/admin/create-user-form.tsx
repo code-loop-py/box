@@ -4,7 +4,14 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createUserAction } from '@/actions/admin'
 import { Modal } from '@/components/ui/modal'
+import { SelectField } from '@/components/ui/select-field'
 import type { Role } from '@/types/api'
+
+const ROLE_OPTIONS = [
+  { value: 'ATHLETE', label: 'Atleta' },
+  { value: 'COACH', label: 'Entrenador' },
+  { value: 'ADMIN', label: 'Administrador' },
+]
 
 export function CreateUserForm({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter()
@@ -63,19 +70,14 @@ export function CreateUserForm({ open, onClose }: { open: boolean; onClose: () =
           <Field label="Teléfono" name="phone" error={fields.phone} />
           <Field label="Contacto de emergencia" name="emergency_contact" error={fields.emergency_contact} />
         </div>
-        <label className="block text-sm font-medium">
-          Rol
-          <select
-            name="role"
-            value={role}
-            onChange={(event) => setRole(event.target.value as Role)}
-            className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm"
-          >
-            <option value="ATHLETE">Atleta</option>
-            <option value="COACH">Entrenador</option>
-            <option value="ADMIN">Administrador</option>
-          </select>
-        </label>
+        <SelectField
+          label="Rol"
+          name="role"
+          value={role}
+          onValueChange={(next) => setRole(next as Role)}
+          options={ROLE_OPTIONS}
+          required
+        />
 
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">

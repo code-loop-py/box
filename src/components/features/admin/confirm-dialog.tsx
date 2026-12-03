@@ -9,6 +9,8 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirmar',
+  cancelLabel = 'Cancelar',
+  hideConfirm = false,
   onCancel,
   onConfirm,
   onSuccessNotice,
@@ -17,6 +19,8 @@ export function ConfirmDialog({
   title: string
   description: string
   confirmLabel?: string
+  cancelLabel?: string
+  hideConfirm?: boolean
   onCancel: () => void
   onConfirm: () => Promise<ActionResult>
   onSuccessNotice?: (message: string) => void
@@ -53,16 +57,18 @@ export function ConfirmDialog({
           onClick={onCancel}
           className="rounded-lg border px-4 py-2.5 text-sm"
         >
-          Cancelar
+          {cancelLabel}
         </button>
-        <button
-          type="button"
-          onClick={handleConfirm}
-          disabled={pending}
-          className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
-        >
-          {pending ? 'Procesando…' : confirmLabel}
-        </button>
+        {!hideConfirm && (
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={pending}
+            className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {pending ? 'Procesando…' : confirmLabel}
+          </button>
+        )}
       </div>
     </Modal>
   )

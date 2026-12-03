@@ -4,8 +4,15 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createMembershipAction } from '@/actions/admin'
 import { Modal } from '@/components/ui/modal'
+import { SelectField } from '@/components/ui/select-field'
 import { newIdempotencyKey } from '@/lib/admin-view'
 import type { PaymentMethod } from '@/types/api'
+
+const PAYMENT_METHOD_OPTIONS = [
+  { value: 'CASH', label: 'Efectivo' },
+  { value: 'TRANSFER', label: 'Transferencia' },
+  { value: 'CREDIT_CARD', label: 'Tarjeta de crédito' },
+]
 
 export function RegisterPaymentForm({
   open,
@@ -21,11 +28,16 @@ export function RegisterPaymentForm({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<{ message: string; code?: string } | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
+  const [userId, setUserId] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('TRANSFER')
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    if (!userId) {
+      setFields({ user_id: 'Seleccioná un atleta.' })
+      return
+    }
     setPending(true)
     setError(null)
     setFields({})
@@ -57,18 +69,19 @@ export function RegisterPaymentForm({
   return (
     <Modal open={open} title="Registrar pago" onClose={onClose}>
       <form className="space-y-4" onSubmit={handleSubmit}>
-        <label className="block text-sm font-medium">
-          Atleta
-          <select name="user_id" required className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm">
-            <option value="">Seleccionar atleta</option>
-            {users.map((user) => (
-              <option key={user.user_id} value={user.user_id}>
-                {user.full_name} · {user.email}
-              </option>
-            ))}
-          </select>
-          {fields.user_id && <span className="mt-1 block text-xs text-red-700">{fields.user_id}</span>}
-        </label>
+        <SelectField
+          label="Atleta"
+          name="user_id"
+          value={userId}
+          onValueChange={setUserId}
+          options={users.map((user) => ({
+            value: user.user_id,
+            label: `${user.full_name} · ${user.email}`,
+          }))}
+          placeholder="Seleccionar atleta"
+          error={fields.user_id}
+          required
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Plan" name="plan_name" error={fields.plan_name} required placeholder="Mensual" />
           <Input
@@ -86,18 +99,13 @@ export function RegisterPaymentForm({
           <Input label="Desde" name="start_date" type="date" error={fields.start_date} required />
           <Input label="Hasta" name="end_date" type="date" error={fields.end_date} required />
         </div>
-        <label className="block text-sm font-medium">
-          Método de pago
-          <select
-            value={method}
-            onChange={(event) => setMethod(event.target.value as PaymentMethod)}
-            className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm"
-          >
-            <option value="CASH">Efectivo</option>
-            <option value="TRANSFER">Transferencia</option>
-            <option value="CREDIT_CARD">Tarjeta de crédito</option>
-          </select>
-        </label>
+        <SelectField
+          label="Método de pago"
+          name="payment_method"
+          value={method}
+          onValueChange={(next) => setMethod(next as PaymentMethod)}
+          options={PAYMENT_METHOD_OPTIONS}
+        />
         <label className="block text-sm font-medium">
           Notas
           <textarea name="notes" rows={2} className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" />

@@ -1,5 +1,13 @@
 'use client'
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+
 export function TypeFilter({
   options,
   value,
@@ -10,20 +18,21 @@ export function TypeFilter({
   onChange: (value: string) => void
 }) {
   return (
-    <label className="inline-flex items-center gap-2 text-sm">
+    <div className="inline-flex items-center gap-2 text-sm">
       <span className="text-muted">Tipo:</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="rounded-lg border bg-white px-3 py-2 text-sm"
-      >
-        <option value="todos">todos</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger aria-label="Tipo" className="h-9 min-w-32">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="todos">todos</SelectItem>
+          {options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   )
 }

@@ -92,7 +92,7 @@ tests/e2e/admin.spec.ts
 ### 2.5 Membresías ADMIN
 
 - [x] `src/api/admin-memberships.ts`: `listMemberships()`, `createMembership()` con `idempotencyKey` y `updateMembershipStatus()` con `cache: 'no-store'`.
-- [x] `AdminMembershipMetrics` muestra `130`, `18`, `130` y `$6.240.000` con la nota «Pendiente de confirmación»; no asigna etiquetas definitivas ni trata el importe como un solo `amount_paid`.
+- [x] `AdminMembershipMetrics` muestra «Membresías vigentes», «Membresías vencidas», «Pagos registrados» y «Total cobrado» calculados desde el mismo conjunto filtrado que la tabla; `listAllMemberships()` recorre todas las páginas con `limit=100` para que la suma no quede limitada a la página visible.
 - [x] `AdminMembershipTable` aplica filtros `user_id`, `status`, `from`, `to`, `sort`, `order` y paginación con `meta`, sin sumar páginas parciales.
 - [x] `RegisterPaymentForm` genera una `Idempotency-Key` al abrirse, la reutiliza en reintentos y gestiona `IDEMPOTENCY_CONFLICT` y `MEMBERSHIP_INVALID_PERIOD`. La clave es opcional en el backend: la ausencia no produce 400.
 - [x] Mapear `amount_paid` inválido desde 400 `VALIDATION_ERROR` con `details[].field === 'amount_paid'`; mantener `MEMBERSHIP_INVALID_AMOUNT` (422) solo como manejo defensivo.
@@ -113,6 +113,7 @@ tests/e2e/admin.spec.ts
 ## 3. Pruebas
 
 - [x] `getUserMetrics()` devuelve `todos: 156, atletas: 148, entrenadores: 6, administradores: 2` desde cuatro `meta.total` distintos.
+- [x] `getMembershipMetrics()` cuenta `ACTIVE`, `EXPIRED` y la suma de `amount_paid` sobre el conjunto filtrado; `AdminMembershipMetrics` renderiza esos valores y no muestra «Pendiente de confirmación».
 - [x] `getRoleLabel('COACH') === 'Entrenador'` y `getRoleLabel('ADMIN') === 'Administrador'`.
 - [x] `getCreatedAtLabel()` con reloj fijo devuelve `Hoy, 09:12` en `America/Asuncion`.
 - [x] `getWeekRange('2026-10-28')` devuelve el lunes 26 y el viernes 30 de octubre convertidos a ISO UTC.
@@ -130,7 +131,7 @@ tests/e2e/admin.spec.ts
 - [x] E2E: alta con `role=COACH`, error `USER_EMAIL_TAKEN` y sin login automático.
 - [x] E2E: agenda con rango semanal, «Tipo: todos» y creación de turno válida/inválida.
 - [x] E2E: detalle con `AFORO 12/12`, waitlist y cancelación ajena con promoción.
-- [x] E2E: `/admin/memberships` muestra métricas con etiqueta pendiente, registro de pago y transición inválida.
+- [x] E2E: `/admin/memberships` muestra las cuatro métricas dinámicas, registro de pago y transición inválida.
 - [x] E2E: ATHLETE no ve el menú; al forzar `/admin/users` ve «Acceso restringido» y un 401 redirige a `/login`.
 - [x] axe: diálogos, tablas y filtros sin violaciones AA.
 
@@ -147,7 +148,7 @@ tests/e2e/admin.spec.ts
 - [x] Errores de importe por `VALIDATION_ERROR` 400; paginación con `total_pages === 0`; `to` exclusivo en la agenda; `POST /users/register` sin token expirado.
 - [x] Fechas en `America/Asuncion` y transporte UTC con `Z`.
 - [x] Cuatro estados en cada lista y diálogos accesibles.
-- [x] Hipótesis del OCR documentadas: `Molina`, `Ver vencidas`, `Hoy, 09:12`, `Tipo: todos`, `Sala principal`, `3 atletas`, iniciales y métricas de membresías.
+- [x] Hipótesis del OCR documentadas: `Molina`, `Ver vencidas`, `Hoy, 09:12`, `Tipo: todos`, `Sala principal`, `3 atletas` e iniciales.
 - [x] `npm run lint`, `npm run build`, pruebas unitarias y E2E en verde.
 
 ---
@@ -157,8 +158,8 @@ tests/e2e/admin.spec.ts
 | Riesgo | Mitigación |
 |--------|------------|
 | El OCR recortó nombres e iniciales | No emparejar listas; derivar iniciales de `full_name` y marcar `Molina` como pendiente |
-| Etiquetas de métricas de membresías erróneas | Mostrar solo los valores con nota «Pendiente de confirmación»; tabla de hipótesis en `spec.md` |
-| `$6.240.000` excede el máximo por pago del contrato | No precargarlo en `amount_paid`; tratarlo como valor agregado hasta confirmar |
+| Cards de membresías desincronizadas de la tabla | Se calculan desde el mismo conjunto filtrado; el total recorre todas las páginas con `limit=100` |
+| Muchas membresías hacen lenta la carga de métricas | `limit=100` por página y sin endpoint de agregación: si el volumen crece, evaluar un agregado en el backend |
 | `Tipo: todos` no existe en la API | Filtro local sin query inventada; taxonomía pendiente |
 | «Sala principal» no tiene campo en el DTO | Texto fijo pendiente de confirmar u oculto |
 | «3 atletas» se interprete como participantes | Se mapea a `waitlist_count` con hipótesis explícita y aforo `confirmed_count/max_capacity` |

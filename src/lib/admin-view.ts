@@ -50,6 +50,34 @@ export function getUserMetrics(
   }
 }
 
+export type MembershipMetricsData = {
+  total: number
+  active: number
+  expired: number
+  totalAmount: number
+}
+
+/**
+ * Métricas de membresías derivadas del mismo conjunto filtrado que la tabla.
+ * `total` puede venir de `meta.total`; el resto se cuenta sobre todas las filas.
+ */
+export function getMembershipMetrics(
+  memberships: Array<Pick<Membership, 'status' | 'amount_paid'>>,
+  total = memberships.length,
+): MembershipMetricsData {
+  let active = 0
+  let expired = 0
+  let totalAmount = 0
+
+  for (const membership of memberships) {
+    if (membership.status === 'ACTIVE') active += 1
+    else if (membership.status === 'EXPIRED') expired += 1
+    totalAmount += membership.amount_paid
+  }
+
+  return { total, active, expired, totalAmount }
+}
+
 /** Etiqueta «Alta»: delega en el helper de F6 para no duplicar zona horaria. */
 export function getCreatedAtLabel(iso: string, now = new Date()): string {
   return formatCreatedAt(iso, now)

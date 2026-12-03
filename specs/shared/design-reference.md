@@ -1,11 +1,13 @@
 # Referencia visual — capturas del diseño
 
-**Ubicación:** [`Rererences/`](../Rererences/)
-**Método de lectura:** OCR de Windows sobre los 7 PNG (texto + posición aproximada). El modelo no puede ver imágenes directamente; las erratas evidentes del OCR se corrigieron en los documentos de cada feature.
+**Ubicación:** [`Rererences/`](../Rererences/) y capturas adicionales en [`../../references/`](../../references/)
+**Método de lectura:** OCR de Windows sobre los 7 PNG originales y las capturas adicionales (texto + posición aproximada). El modelo no puede ver imágenes directamente; las erratas evidentes del OCR se corrigieron en los documentos de cada feature.
 
 > **Nombre oficial:** la marca del producto es **BOX**. Cualquier texto de marca distinto en las capturas se trata como placeholder del diseño y se reemplaza por BOX en todas las specs.
 
 > Los colores exactos y las etiquetas de algunas métricas **no** pudieron leerse de forma fiable. Donde no hay evidencia, la spec lo marca como pendiente de confirmación en lugar de inventarlo.
+
+> Las capturas de `references/` documentan estados posteriores de la UI. En particular, `Captura de pantalla 2026-12-03 085504.png` muestra las cards de membresías con los valores fijos que se corrigieron para que se calculen desde la tabla.
 
 ---
 
@@ -58,7 +60,7 @@
 ### Membresías y pagos mensuales — ADMIN (F7/F4)
 - «Membresías y pagos mensuales»
 - «Vigencias claras. Cuentas al día.»
-- Métricas `130`, `18`, `130`, `$6.240.000` (etiquetas no legibles → hipótesis)
+- Métricas `130`, `18`, `130`, `$6.240.000`; rótulos recuperados por OCR: «Membresías vigentes», «Membresías vencidas», «Pagos de octubre», «Total cobrado ARS». La implementación usa «Pagos registrados» y «Total cobrado» para que coincidan con el filtro actual de la tabla.
 - Acción «Registrar pago»
 
 ### Explorar y reservar clases (F6)

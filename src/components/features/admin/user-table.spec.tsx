@@ -1,5 +1,6 @@
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UserTable } from './user-table'
 import type { Meta, UserItem } from '@/types/api'
@@ -106,11 +107,21 @@ describe('UserTable', () => {
     expect(screen.getByRole('columnheader', { name: 'Acciones' })).toBeInTheDocument()
   })
 
-  it('deshabilita Eliminar en la fila del ADMIN en sesión', () => {
+  it('avisa en el diálogo al intentar eliminar la fila del ADMIN en sesión', async () => {
+    const userEventApi = userEvent.setup()
     render(<UserTable users={[user]} meta={meta()} query={{}} currentUserId="u-1" />)
 
     expect(screen.getByRole('button', { name: 'Editar' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeDisabled()
-    expect(screen.getByText('No podés eliminar tu propia cuenta')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeEnabled()
+    expect(screen.queryByText(/No podés eliminar tu propia cuenta/)).not.toBeInTheDocument()
+
+    await userEventApi.click(screen.getByRole('button', { name: 'Eliminar' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Eliminar usuario' })
+    expect(
+      within(dialog).getByText(/No podés eliminar tu propia cuenta/),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Eliminar' })).not.toBeInTheDocument()
+    expect(within(dialog).getByText('Cerrar')).toBeInTheDocument()
   })
 })

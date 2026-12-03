@@ -4,7 +4,14 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { updateUserAction } from '@/actions/admin'
 import { Modal } from '@/components/ui/modal'
+import { SelectField } from '@/components/ui/select-field'
 import type { Role, UserItem } from '@/types/api'
+
+const ROLE_OPTIONS = [
+  { value: 'ATHLETE', label: 'Atleta' },
+  { value: 'COACH', label: 'Entrenador' },
+  { value: 'ADMIN', label: 'Administrador' },
+]
 
 export function EditUserForm({
   open,
@@ -92,22 +99,18 @@ export function EditUserForm({
             maxLength={150}
           />
         </div>
-        <label className="block text-sm font-medium">
-          Rol
-          <select
+        <div>
+          <SelectField
+            label="Rol"
             name="role"
             value={role}
-            onChange={(event) => setRole(event.target.value as Role)}
+            onValueChange={(next) => setRole(next as Role)}
+            options={ROLE_OPTIONS}
             disabled={isSelf}
-            className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm disabled:bg-zinc-100"
-          >
-            <option value="ATHLETE">Atleta</option>
-            <option value="COACH">Entrenador</option>
-            <option value="ADMIN">Administrador</option>
-          </select>
+            error={fields.role}
+          />
           {isSelf && <span className="mt-1 block text-xs text-muted">No podés cambiar tu propio rol.</span>}
-          {fields.role && <span className="mt-1 block text-xs text-red-700">{fields.role}</span>}
-        </label>
+        </div>
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
             {error}
