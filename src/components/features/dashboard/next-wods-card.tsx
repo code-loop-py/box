@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { PanelWodView } from '@/lib/dashboard-view'
 import { getErrorMessage } from '@/lib/errors'
 
@@ -38,7 +39,14 @@ export function NextWodsCard({
         <div role="status" aria-live="polite" className="space-y-3">
           <span className="sr-only">Cargando próximos turnos</span>
           {[0, 1, 2].map((key) => (
-            <div key={key} className="h-12 animate-pulse rounded-lg bg-brand-soft" />
+            <div key={key} className="flex items-center gap-3 rounded-lg border p-3">
+              <Skeleton className="size-8 rounded-md" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3 w-40 max-w-full" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+              <Skeleton className="h-6 w-16 rounded-full" />
+            </div>
           ))}
         </div>
       )}

@@ -1,10 +1,12 @@
 'use client'
 
+import { useState } from 'react'
 import { getWods, listCoaches } from '@/api/admin-wods'
 import { CreateWodTrigger } from '@/components/features/admin/create-wod-trigger'
 import { WeekRange } from '@/components/features/admin/week-range'
 import { WodScheduleList } from '@/components/features/admin/wod-schedule-list'
 import { PageHeader } from '@/components/ui/page-header'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorPanel } from '@/components/ui/state-panels'
 import { useApiData } from '@/hooks/use-api-data'
 import { toWodView, type AdminWodView } from '@/lib/admin-view'
@@ -32,7 +34,47 @@ async function loadSchedule(
 }
 
 export function ScheduleView() {
-  const week = getWeekRange()
+  const [selectedDate, setSelectedDate] = useState(getBoxToday)
+  const week = getWeekRange(selectedDate)
+  const currentWeek = getWeekRange()
+
+  function moveWeek(offset: number) {
+    const monday = new Date(week.monday)
+    monday.setUTCDate(monday.getUTCDate() + offset * 7)
+    setSelectedDate(toDateString(monday))
+  }
+
+  return (
+    <ScheduleWeek
+      key={week.fromIso}
+      week={week}
+      selectedDate={selectedDate}
+      isCurrentWeek={week.fromIso === currentWeek.fromIso}
+      onDateChange={setSelectedDate}
+      onPreviousWeek={() => moveWeek(-1)}
+      onNextWeek={() => moveWeek(1)}
+      onCurrentWeek={() => setSelectedDate(getBoxToday())}
+    />
+  )
+}
+
+function ScheduleWeek({
+  week,
+  selectedDate,
+  isCurrentWeek,
+  onDateChange,
+  onPreviousWeek,
+  onNextWeek,
+  onCurrentWeek,
+}: {
+  week: ReturnType<typeof getWeekRange>
+  selectedDate: string
+  isCurrentWeek: boolean
+  onDateChange: (date: string) => void
+  onPreviousWeek: () => void
+  onNextWeek: () => void
+  onCurrentWeek: () => void
+}) {
   const state = useApiData((token) => loadSchedule(token, week.fromIso, week.toIso), [
     week.fromIso,
     week.toIso,
@@ -53,12 +95,29 @@ export function ScheduleView() {
           ) : undefined
         }
       />
-      <div className="mb-6">
-        <WeekRange label={week.label} />
-      </div>
+      <WeekRange
+        label={week.label}
+        selectedDate={selectedDate}
+        isCurrentWeek={isCurrentWeek}
+        onPreviousWeek={onPreviousWeek}
+        onNextWeek={onNextWeek}
+        onDateChange={onDateChange}
+        onCurrentWeek={onCurrentWeek}
+      />
 
       {state.status === 'loading' ? (
-        <div className="h-96 animate-pulse rounded-xl bg-surface" />
+        <div role="status" aria-label="Cargando turnos" className="space-y-4">
+          {[0, 1, 2].map((key) => (
+            <div key={key} className="flex items-center gap-4 rounded-xl border bg-surface p-5">
+              <Skeleton className="h-12 w-16 rounded-lg" />
+              <div className="flex-1 space-y-3">
+                <Skeleton className="h-4 w-44 max-w-full" />
+                <Skeleton className="h-3 w-64 max-w-full" />
+              </div>
+              <Skeleton className="h-9 w-24 rounded-lg" />
+            </div>
+          ))}
+        </div>
       ) : state.status === 'error' ? (
         <div>
           <ErrorPanel
@@ -73,8 +132,7 @@ export function ScheduleView() {
       )}
 
       <p className="mt-6 text-xs text-muted">
-        Rango enviado a la API: {week.fromIso} → {week.toIso} (el extremo final es exclusivo).
-        Hoy en el box: {getBoxToday()}.
+        Mostrando turnos de lunes a viernes. Hoy en el box: {getBoxToday()}.
       </p>
     </div>
   )

@@ -99,7 +99,7 @@ describe('FilterDate', () => {
     )
 
     const trigger = screen.getByRole('button', { name: 'Desde' })
-    expect(trigger).toHaveTextContent('1 de enero de 2026')
+    expect(trigger).toHaveTextContent('1 ene 2026')
 
     fireEvent.click(trigger)
     fireEvent.click(screen.getByRole('button', { name: 'viernes, 2 de enero de 2026' }))

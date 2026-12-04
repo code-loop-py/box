@@ -73,9 +73,12 @@ export function DatePicker({
               className,
             )}
           >
-            <span className={cn(!selectedDate && 'text-muted')}>
+            <span
+              title={selectedDate ? format(selectedDate, 'PPP', { locale: es }) : undefined}
+              className={cn('min-w-0 flex-1 truncate', !selectedDate && 'text-muted')}
+            >
               {selectedDate
-                ? format(selectedDate, 'PPP', { locale: es })
+                ? format(selectedDate, 'd MMM yyyy', { locale: es })
                 : placeholder}
             </span>
             <CalendarDaysIcon aria-hidden="true" className="size-4 shrink-0 opacity-60" />

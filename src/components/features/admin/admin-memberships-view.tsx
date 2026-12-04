@@ -5,9 +5,10 @@ import { ApiError } from '@/api/client'
 import { getUserById, listUsers } from '@/api/admin-users'
 import { listAllMemberships, type ListMembershipsParams } from '@/api/admin-memberships'
 import { AdminMembershipMetrics } from '@/components/features/admin/admin-membership-metrics'
+import { AdminMembershipsSkeleton } from '@/components/features/admin/admin-memberships-skeleton'
 import { AdminMembershipTable } from '@/components/features/admin/admin-membership-table'
 import { RegisterPaymentTrigger } from '@/components/features/admin/register-payment-trigger'
-import { FilterDateRange, FilterSelect, Filters } from '@/components/ui/filters'
+import { FilterSelect, Filters } from '@/components/ui/filters'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, ErrorPanel } from '@/components/ui/state-panels'
 import { useApiData } from '@/hooks/use-api-data'
@@ -108,24 +109,18 @@ export function AdminMembershipsView() {
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
   const user_id = searchParams.get('user_id') || undefined
   const status = normalizeStatus(searchParams.get('status'))
-  const from = searchParams.get('from') || undefined
-  const to = searchParams.get('to') || undefined
   const sort = normalizeSort(searchParams.get('sort'))
   const order = normalizeOrder(searchParams.get('order'))
 
   const filters: Omit<ListMembershipsParams, 'page' | 'limit'> = {
     user_id,
     status,
-    from,
-    to,
     sort,
     order,
   }
   const query: Record<string, string | undefined> = {
     user_id,
     status,
-    from,
-    to,
     sort,
     order,
   }
@@ -134,14 +129,12 @@ export function AdminMembershipsView() {
     page,
     user_id,
     status,
-    from,
-    to,
     sort,
     order,
   ])
 
   if (state.status === 'loading') {
-    return <div className="h-96 animate-pulse rounded-xl bg-surface" />
+    return <AdminMembershipsSkeleton />
   }
 
   if (state.status === 'error') {
@@ -220,10 +213,6 @@ export function AdminMembershipsView() {
             { value: 'CANCELLED', label: 'Cancelada' },
           ]}
           className="w-44"
-        />
-        <FilterDateRange
-          defaultFrom={from}
-          defaultTo={to}
         />
       </Filters>
 
