@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FilterDate, FilterSearch, Filters } from './filters'
+import { FilterDate, FilterDateRange, FilterSearch, Filters } from './filters'
 
 const mocks = vi.hoisted(() => ({ replace: vi.fn() }))
 
@@ -89,19 +91,92 @@ describe('FilterSearch', () => {
 })
 
 describe('FilterDate', () => {
-  it('aplica el cambio de fecha inmediatamente', () => {
+  it('aplica la fecha seleccionada inmediatamente', () => {
     render(
       <Filters>
-        <FilterDate name="from" label="Desde" />
+        <FilterDate name="from" label="Desde" defaultValue="2026-01-01" />
       </Filters>,
     )
 
-    fireEvent.change(screen.getByLabelText('Desde'), {
-      target: { value: '2026-01-01' },
-    })
+    const trigger = screen.getByRole('button', { name: 'Desde' })
+    expect(trigger).toHaveTextContent('1 de enero de 2026')
 
-    expect(mocks.replace).toHaveBeenCalledWith('/admin/users?from=2026-01-01', {
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('button', { name: 'viernes, 2 de enero de 2026' }))
+
+    expect(mocks.replace).toHaveBeenCalledWith('/admin/users?from=2026-01-02', {
       scroll: false,
     })
+  })
+
+  it('muestra el placeholder configurado cuando el filtro está vacío', () => {
+    render(
+      <Filters>
+        <FilterDate name="from" label="Desde" placeholder="Fecha desde" />
+      </Filters>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Desde' })).toHaveTextContent('Fecha desde')
+  })
+
+  it('permite elegir meses y años anteriores y posteriores', () => {
+    const currentYear = new Date().getFullYear()
+    render(
+      <Filters>
+        <FilterDate
+          name="from"
+          label="Desde"
+          defaultValue={`${currentYear}-01-01`}
+        />
+      </Filters>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desde' }))
+
+    const monthSelect = screen.getByRole('combobox', { name: 'Elegir el mes' })
+    const yearSelect = screen.getByRole('combobox', { name: 'Elegir el año' })
+    const previousMonth = screen.getByRole('button', { name: 'Mes anterior' })
+    const nextMonth = screen.getByRole('button', { name: 'Mes siguiente' })
+    expect(previousMonth.closest('nav')).toBe(nextMonth.closest('nav'))
+
+    fireEvent.change(monthSelect, { target: { value: '1' } })
+    expect(monthSelect).toHaveValue('1')
+
+    fireEvent.change(yearSelect, { target: { value: String(currentYear - 1) } })
+    expect(yearSelect).toHaveValue(String(currentYear - 1))
+
+    fireEvent.change(yearSelect, { target: { value: String(currentYear + 1) } })
+    expect(yearSelect).toHaveValue(String(currentYear + 1))
+  })
+
+  it('aplica el rango en una sola navegación después de completar ambas fechas', () => {
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = now.getMonth()
+    const dayLabel = (day: number) =>
+      format(new Date(year, month, day), 'PPPP', { locale: es })
+    const dateValue = format(new Date(year, month, 1), 'yyyy-MM-dd')
+
+    render(
+      <Filters>
+        <FilterDateRange defaultFrom={dateValue} />
+      </Filters>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fecha desde' }))
+    fireEvent.click(screen.getByRole('button', { name: dayLabel(2) }))
+    expect(mocks.replace).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fecha hasta' }))
+    fireEvent.click(screen.getByRole('button', { name: dayLabel(8) }))
+
+    expect(mocks.replace).toHaveBeenCalledTimes(1)
+    expect(mocks.replace).toHaveBeenCalledWith(
+      `/admin/users?from=${format(new Date(year, month, 2), 'yyyy-MM-dd')}&to=${format(
+        new Date(year, month, 8),
+        'yyyy-MM-dd',
+      )}`,
+      { scroll: false },
+    )
   })
 })

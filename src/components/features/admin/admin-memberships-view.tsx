@@ -7,7 +7,7 @@ import { listAllMemberships, type ListMembershipsParams } from '@/api/admin-memb
 import { AdminMembershipMetrics } from '@/components/features/admin/admin-membership-metrics'
 import { AdminMembershipTable } from '@/components/features/admin/admin-membership-table'
 import { RegisterPaymentTrigger } from '@/components/features/admin/register-payment-trigger'
-import { FilterDate, FilterSelect, Filters } from '@/components/ui/filters'
+import { FilterDateRange, FilterSelect, Filters } from '@/components/ui/filters'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, ErrorPanel } from '@/components/ui/state-panels'
 import { useApiData } from '@/hooks/use-api-data'
@@ -197,7 +197,7 @@ export function AdminMembershipsView() {
 
       <AdminMembershipMetrics {...metrics} />
 
-      <Filters>
+      <Filters className="flex-nowrap overflow-x-auto pb-2">
         <FilterSelect
           name="user_id"
           label="Atleta"
@@ -221,30 +221,9 @@ export function AdminMembershipsView() {
           ]}
           className="w-44"
         />
-        <FilterDate name="from" label="Desde" defaultValue={from} />
-        <FilterDate name="to" label="Hasta" defaultValue={to} />
-        <FilterSelect
-          name="sort"
-          label="Ordenar por"
-          value={sort}
-          placeholder="Fecha de alta"
-          options={[
-            { value: 'created_at', label: 'Fecha de alta' },
-            { value: 'end_date', label: 'Vencimiento' },
-            { value: 'amount_paid', label: 'Importe' },
-          ]}
-          className="w-44"
-        />
-        <FilterSelect
-          name="order"
-          label="Dirección del orden"
-          value={order}
-          placeholder="Descendente"
-          options={[
-            { value: 'desc', label: 'Descendente' },
-            { value: 'asc', label: 'Ascendente' },
-          ]}
-          className="w-40"
+        <FilterDateRange
+          defaultFrom={from}
+          defaultTo={to}
         />
       </Filters>
 
