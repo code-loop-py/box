@@ -77,9 +77,17 @@ async function getAdminToken(api: ApiContext): Promise<string> {
 }
 
 async function registerAthlete(api: ApiContext, email: string): Promise<string> {
-  const response = await api.post(url('/users/register'), {
+  let response = await api.post(url('/users/register'), {
     data: { email, password: PASSWORD, full_name: 'Atleta E2E reservas' },
   })
+  // El registro tiene un límite de 3 por minuto y la suite crea varios atletas.
+  for (let attempt = 0; attempt < 3 && response.status() === 429; attempt += 1) {
+    const seconds = Number(response.headers()['retry-after'] ?? 10) || 10
+    await new Promise((resolve) => setTimeout(resolve, Math.min(seconds, 30) * 1000))
+    response = await api.post(url('/users/register'), {
+      data: { email, password: PASSWORD, full_name: 'Atleta E2E reservas' },
+    })
+  }
   if (response.ok()) {
     const payload = await response.json()
     return payload.data.user_id as string
@@ -165,13 +173,13 @@ async function createFixture(titlePrefix: string, maxCapacity: number): Promise<
 test.describe('F5 · Mis reservas', () => {
   // Los tests de atleta no usan el storageState ADMIN por defecto.
   test.use({ storageState: { cookies: [], origins: [] } })
-  test.setTimeout(90_000)
+  test.setTimeout(180_000)
 
   /** Reutiliza la cookie sembrada en globalSetup en lugar de hacer login por test. */
   async function loginAsAthlete(page: Page, token?: string) {
     const value = token ?? (await storedToken(ATHLETE_EMAIL))
     await page.context().addCookies([
-      { name: 'box_session', value, url: BASE_URL, httpOnly: true },
+      { name: 'box_session', value, url: BASE_URL, httpOnly: false },
     ])
   }
 

@@ -5,6 +5,7 @@ const BASE_URL = process.env.BOX_BASE_URL ?? 'http://localhost:3001'
 const ADMIN_EMAIL = process.env.BOX_E2E_ADMIN_EMAIL ?? 'admin@box-core.test'
 const PASSWORD = process.env.BOX_E2E_ADMIN_PASSWORD ?? 'TestPassw0rd!'
 const EMPTY_STATE = { cookies: [], origins: [] }
+const LOGIN_ENDPOINT = '**/api/v1/auth/login'
 
 type SessionState = {
   cookies: Array<{ name: string; value: string; httpOnly?: boolean }>
@@ -23,19 +24,9 @@ function tokenFrom(state: SessionState): string {
   return token ?? ''
 }
 
-function waitForSessionCleanup(page: Page) {
-  return page.waitForResponse(
-    (response) =>
-      response.url().includes('/api/auth/logout') &&
-      response.request().method() === 'POST',
-  )
-}
-
-/** Espera a que la limpieza de sesión del paso 2 termine antes de hacer login. */
 async function openLogin(page: Page, path = '/login') {
-  const cleanup = waitForSessionCleanup(page)
   await page.goto(path)
-  await cleanup
+  await expect(page.getByRole('heading', { name: 'Ingresá a tu cuenta' })).toBeVisible()
 }
 
 async function fillAndSubmit(page: Page) {
@@ -45,11 +36,16 @@ async function fillAndSubmit(page: Page) {
 }
 
 async function mockLoginError(page: Page, code: string, status: number, retryAfter?: string) {
-  await page.route('**/api/auth/login', (route) =>
+  await page.route(LOGIN_ENDPOINT, (route) =>
     route.fulfill({
       status,
       contentType: 'application/json',
-      headers: retryAfter ? { 'Retry-After': retryAfter } : undefined,
+      headers: {
+        // La llamada es cross-origin: sin esto el navegador no expone Retry-After.
+        'access-control-allow-origin': BASE_URL,
+        'access-control-expose-headers': 'Retry-After',
+        ...(retryAfter ? { 'Retry-After': retryAfter } : {}),
+      },
       body: JSON.stringify({
         success: false,
         error: { code },
@@ -62,7 +58,7 @@ async function mockLoginError(page: Page, code: string, status: number, retryAft
 test.describe('F1 · Autenticación (visitante)', () => {
   test.use({ storageState: EMPTY_STATE })
 
-  test('login válido: cookie httpOnly y redirect a /', async ({ page }) => {
+  test('login válido: cookie legible por JS y redirect a /', async ({ page }) => {
     await openLogin(page)
     await fillAndSubmit(page)
 
@@ -71,7 +67,7 @@ test.describe('F1 · Autenticación (visitante)', () => {
       (cookie) => cookie.name === 'box_session',
     )
     expect(session, 'debe existir la cookie de sesión').toBeDefined()
-    expect(session?.httpOnly).toBe(true)
+    expect(session?.httpOnly).toBe(false)
     expect(session?.value).toBeTruthy()
   })
 
@@ -119,17 +115,20 @@ test.describe('F1 · Autenticación (visitante)', () => {
     // La respuesta se simula con el token real de storage.json: no hay un
     // segundo login contra el backend y la página autenticada se renderiza.
     const token = tokenFrom(await storedAdminSession())
-    await page.route('**/api/auth/login', (route) =>
+    await page.route(LOGIN_ENDPOINT, (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         headers: {
           'Cache-Control': 'no-store',
-          'set-cookie': `box_session=${token}; Path=/; HttpOnly; SameSite=Lax`,
+          'access-control-allow-origin': BASE_URL,
         },
         body: JSON.stringify({
           success: true,
           data: {
+            access_token: token,
+            token_type: 'Bearer',
+            expires_in: 3600,
             user: {
               user_id: 'e2e-admin',
               email: ADMIN_EMAIL,
@@ -149,14 +148,12 @@ test.describe('F1 · Autenticación (visitante)', () => {
 
   test('cookie inválida en /admin: redirect a /login y cookie eliminada', async ({ page }) => {
     await page.context().addCookies([
-      { name: 'box_session', value: 'token-invalido-e2e', url: BASE_URL, httpOnly: true },
+      { name: 'box_session', value: 'token-invalido-e2e', url: BASE_URL, httpOnly: false },
     ])
-    const cleanup = waitForSessionCleanup(page)
 
     await page.goto('/admin')
 
     await expect(page).toHaveURL(new URL('/login', BASE_URL).toString())
-    await cleanup
     await expect
       .poll(async () =>
         (await page.context().cookies()).some((cookie) => cookie.name === 'box_session'),

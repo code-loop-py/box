@@ -1,6 +1,3 @@
-'use server'
-
-import { revalidatePath } from 'next/cache'
 import { ApiError } from '@/api/client'
 import { cancelWod, createWod, updateWod } from '@/api/admin-wods'
 import { deleteUser, registerUser, updateUser } from '@/api/admin-users'
@@ -9,8 +6,9 @@ import {
   createMembership,
   updateMembershipStatus,
 } from '@/api/admin-memberships'
+import { getClientToken } from '@/lib/client-session'
 import { actionFailure, getErrorMessage } from '@/lib/errors'
-import { getCurrentUser, getToken } from '@/lib/session'
+import { notifyDataChange } from '@/lib/refresh-bus'
 import type { ActionResult } from '@/types/api'
 
 type MembershipStatusValue = 'ACTIVE' | 'FROZEN' | 'CANCELLED'
@@ -58,12 +56,13 @@ async function run(
   action: (token: string) => Promise<unknown>,
   describeSuccess?: (data: unknown) => string,
 ): Promise<ActionResult> {
-  const token = await getToken()
+  const token = getClientToken()
   if (!token) {
     return actionFailure('AUTH_TOKEN_MISSING', getErrorMessage('AUTH_TOKEN_MISSING'))
   }
   try {
     const data = await action(token)
+    notifyDataChange()
     return { ok: true, ...(describeSuccess ? { message: describeSuccess(data) } : {}) }
   } catch (error) {
     if (error instanceof ApiError) {
@@ -80,29 +79,18 @@ async function run(
 
 export async function createUserAction(input: CreateUserInput) {
   // `@OptionalAuth()` en el backend: un token vencido adjunto produce 401.
-  // Validamos la sesión antes de llamar a /users/register y no reintentamos.
-  const user = await getCurrentUser()
-  if (!user) {
-    return actionFailure('AUTH_TOKEN_EXPIRED', getErrorMessage('AUTH_TOKEN_EXPIRED'))
-  }
-  const result = await run((token) => registerUser(token, input))
-  if (result.ok) revalidatePath('/admin/users')
-  return result
+  return run((token) => registerUser(token, input))
 }
 
 export async function updateUserAction(userId: string, input: UpdateUserInput) {
-  const result = await run(
+  return run(
     (token) => updateUser(token, userId, input),
     () => 'Usuario actualizado',
   )
-  if (result.ok) revalidatePath('/admin/users')
-  return result
 }
 
 export async function deleteUserAction(userId: string) {
-  const result = await run((token) => deleteUser(token, userId))
-  if (result.ok) revalidatePath('/admin/users')
-  return result
+  return run((token) => deleteUser(token, userId))
 }
 
 export async function createWodAction(input: CreateWodInput) {

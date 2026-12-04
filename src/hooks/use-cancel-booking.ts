@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { cancelBookingAction } from '@/actions/bookings'
 import { AUTH_CODES, getErrorMessage } from '@/lib/errors'
+import { notifyDataChange } from '@/lib/refresh-bus'
 
 export const PROMOTED_NOTICE = 'Se promovió a la siguiente persona de la lista de espera'
 
@@ -129,7 +130,11 @@ export function useCancelBooking() {
             reloadsList: failure.reloadsList,
           })
         }
-        if (failure.reloadsList) router.refresh()
+        if (failure.reloadsList) {
+          // La reserva ya no existe en el backend: la vista debe releer el listado.
+          notifyDataChange()
+          router.refresh()
+        }
         if (failure.redirectToLogin) router.replace('/login')
         return { ok: false, shouldClose: failure.shouldClose, promoted: false }
       } finally {

@@ -1,19 +1,11 @@
-import { Suspense } from 'react'
-import { redirect } from 'next/navigation'
+'use client'
+
 import { AdminSubnav } from '@/components/features/admin/admin-subnav'
-import { getCurrentUser } from '@/lib/session'
+import { useSession } from '@/components/providers/session-provider'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-surface" />}>
-      <AdminGate>{children}</AdminGate>
-    </Suspense>
-  )
-}
+  const { user } = useSession()
 
-async function AdminGate({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser()
-  if (!user) redirect('/login')
   if (user.role !== 'ADMIN') return <AccessRestricted />
 
   return (

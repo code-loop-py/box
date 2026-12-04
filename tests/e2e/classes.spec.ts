@@ -91,7 +91,7 @@ function adminToken(): string {
 }
 
 async function registerAthlete(email: string): Promise<{ user_id: string }> {
-  const response = await fetch(`${API}/users/register`, {
+  let response = await fetch(`${API}/users/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -101,6 +101,21 @@ async function registerAthlete(email: string): Promise<{ user_id: string }> {
       role: 'ATHLETE',
     }),
   })
+  // El registro está limitado a 3 por minuto y otras suites también lo usan.
+  for (let attempt = 0; attempt < 4 && response.status === 429; attempt += 1) {
+    const seconds = Number(response.headers.get('retry-after') ?? 10) || 10
+    await new Promise((resolve) => setTimeout(resolve, Math.min(seconds, 65) * 1000))
+    response = await fetch(`${API}/users/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email,
+        password: ATHLETE.password,
+        full_name: `Atleta ${PREFIX}`,
+        role: 'ATHLETE',
+      }),
+    })
+  }
   const body = (await response.json()) as { data?: { user_id: string } }
   if (!response.ok || !body.data) throw new Error(`No se pudo crear ${email}`)
   return body.data
@@ -232,52 +247,12 @@ async function loginAs(page: Page, token: string) {
 }
 
 /**
- * Las respuestas del API se fijan también en el navegador (page.route) para que
- * cualquier fetch client-side sea determinista; la agenda del Server Component
- * se siembra con `seed()` y se lee del backend real.
+ * La agenda se siembra con `seed()` y el navegador la lee del backend real; no
+ * se interceptan respuestas para no contradecir los datos sembrados.
  */
-async function mockApi(page: Page) {
-  await page.route('**/api/v1/**', async (route) => {
-    const url = route.request().url()
-    if (url.includes('/memberships/me')) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: [
-            {
-              membership_id: randomUUID(),
-              plan_name: 'Libre mensual',
-              amount_paid: 100,
-              start_date: dayString(0),
-              end_date: dayString(30),
-              status: 'ACTIVE',
-              payment_method: 'CASH',
-              notes: null,
-              created_by: null,
-              created_at: new Date().toISOString(),
-            },
-          ],
-        }),
-      })
-      return
-    }
-    if (url.includes('/wods')) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: [] }),
-      })
-      return
-    }
-    await route.continue()
-  })
-}
-
 async function countActionPosts(page: Page): Promise<() => number> {
   let posts = 0
-  await page.route('**/classes*', async (route) => {
+  await page.route('**/api/v1/bookings', async (route) => {
     if (route.request().method() === 'POST') posts += 1
     await route.continue()
   })
@@ -285,7 +260,7 @@ async function countActionPosts(page: Page): Promise<() => number> {
 }
 
 test.describe('F6 · Explorar y reservar clases', () => {
-  test.describe.configure({ mode: 'serial' })
+  test.describe.configure({ mode: 'serial', timeout: 240_000 })
 
   let seeded: Seed
 
@@ -295,7 +270,6 @@ test.describe('F6 · Explorar y reservar clases', () => {
 
   test.beforeEach(async ({ page }) => {
     await loginAs(page, seeded.athleteToken)
-    await mockApi(page)
     await page.goto(`${BASE}/classes${CLASS_RANGE}`)
     await expect(
       page.getByRole('heading', { name: /Elegí tu próximo turno/ }),

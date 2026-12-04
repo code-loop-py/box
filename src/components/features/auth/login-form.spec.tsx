@@ -1,11 +1,14 @@
-import { Suspense } from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoginForm } from '@/components/features/auth/login-form'
 
-const navigation = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => navigation }))
+const navigation = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn(), next: '/' }))
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: navigation.replace, refresh: navigation.refresh }),
+  useSearchParams: () => new URLSearchParams({ next: navigation.next }),
+}))
 
 type ResponseOptions = {
   status?: number
@@ -25,22 +28,21 @@ function jsonResponse(payload: unknown, options: ResponseOptions = {}): Response
   } as unknown as Response
 }
 
+function loginSuccess(token = 'jwt-token'): Response {
+  return jsonResponse({
+    success: true,
+    data: {
+      access_token: token,
+      token_type: 'Bearer',
+      expires_in: 3600,
+      user: { user_id: 'user-1', email: 'lucia@box-core.test', role: 'ATHLETE' },
+    },
+  })
+}
+
 function renderForm(next: string) {
-  // searchParams es una Promise en Next 16; el componente la lee con use().
-  // React 19 detecta las promesas ya resueltas por su campo `status`, así que
-  // marcarla evita que el test quede suspendido esperando un re-render.
-  const value = { next }
-  const searchParams = Promise.resolve(value) as Promise<{ next: string }> & {
-    status?: string
-    value?: { next: string }
-  }
-  searchParams.status = 'fulfilled'
-  searchParams.value = value
-  return render(
-    <Suspense fallback={<div>Cargando…</div>}>
-      <LoginForm searchParams={searchParams} />
-    </Suspense>,
-  )
+  navigation.next = next
+  return render(<LoginForm />)
 }
 
 async function submitCredentials(user: ReturnType<typeof userEvent.setup>) {
@@ -53,6 +55,8 @@ describe('LoginForm', () => {
   beforeEach(() => {
     navigation.replace.mockReset()
     navigation.refresh.mockReset()
+    navigation.next = '/'
+    document.cookie = 'box_session=; Path=/; Max-Age=0'
   })
 
   afterEach(() => {
@@ -76,15 +80,17 @@ describe('LoginForm', () => {
     expect(screen.getByRole('button', { name: 'Ingresando…' })).toBeDisabled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
-    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(String(url)).toContain('/auth/login')
     expect(JSON.parse(String(init.body))).toEqual({
       email: 'lucia@box-core.test',
       password: 'TestPassw0rd!',
     })
 
-    resolveRequest(jsonResponse({ success: true, data: {} }))
+    resolveRequest(loginSuccess())
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/bookings'))
     expect(navigation.refresh).toHaveBeenCalledTimes(1)
+    expect(document.cookie).toContain('box_session=jwt-token')
     expect(screen.getByRole('button', { name: 'Ingresar' })).toBeEnabled()
   })
 
@@ -132,7 +138,7 @@ describe('LoginForm', () => {
   })
 
   it('iguala el email con trim antes de enviarlo', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ success: true, data: {} }))
+    const fetchMock = vi.fn().mockResolvedValue(loginSuccess())
     vi.stubGlobal('fetch', fetchMock)
 
     const user = userEvent.setup()

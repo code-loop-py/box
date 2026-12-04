@@ -1,12 +1,11 @@
 'use client'
 
-import { use, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ApiError } from '@/api/client'
+import { login } from '@/api/auth'
+import { saveSessionToken } from '@/lib/client-session'
 import { getErrorMessage } from '@/lib/errors'
-
-type Props = {
-  searchParams: Promise<{ next?: string | string[] }>
-}
 
 type ErrorState = {
   code: string
@@ -15,10 +14,10 @@ type ErrorState = {
   retryAfter?: string
 } | null
 
-export function LoginForm({ searchParams }: Props) {
+export function LoginForm() {
   const router = useRouter()
-  const params = use(searchParams)
-  const next = typeof params.next === 'string' ? params.next : '/'
+  const searchParams = useSearchParams()
+  const next = searchParams.get('next') ?? '/'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<ErrorState>(null)
@@ -29,41 +28,33 @@ export function LoginForm({ searchParams }: Props) {
     setPending(true)
     setError(null)
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
-      })
-      const payload = await response.json()
-      if (!response.ok || payload.success === false) {
-        const code = payload.error?.code ?? 'INTERNAL_ERROR'
-        const retryAfter = response.headers.get('Retry-After') ?? undefined
-        const backendMessage =
-          typeof payload.error?.message === 'string' ? payload.error.message : undefined
-        let message = backendMessage ?? getErrorMessage(code)
-        if (
-          code === 'RATE_LIMITED' &&
-          retryAfter &&
-          Number.isFinite(Number(retryAfter))
-        ) {
-          message = `${message} Reintentá en ${retryAfter} s.`
-        }
-        setError({
-          code,
-          message,
-          requestId: payload.request_id,
-          retryAfter,
-        })
-        return
-      }
+      const { data } = await login({ email: email.trim(), password })
+      saveSessionToken(data.access_token, data.expires_in)
       const destination = next.startsWith('/') && !next.startsWith('//') ? next : '/'
       router.replace(destination)
       router.refresh()
-    } catch {
-      setError({
-        code: 'SERVICE_UNAVAILABLE',
-        message: getErrorMessage('SERVICE_UNAVAILABLE'),
-      })
+    } catch (caught) {
+      if (caught instanceof ApiError) {
+        let message = getErrorMessage(caught.code, caught.message)
+        if (
+          caught.code === 'RATE_LIMITED' &&
+          caught.retryAfter &&
+          Number.isFinite(Number(caught.retryAfter))
+        ) {
+          message = `${message} Reintentá en ${caught.retryAfter} s.`
+        }
+        setError({
+          code: caught.code,
+          message,
+          requestId: caught.requestId,
+          retryAfter: caught.retryAfter,
+        })
+      } else {
+        setError({
+          code: 'SERVICE_UNAVAILABLE',
+          message: getErrorMessage('SERVICE_UNAVAILABLE'),
+        })
+      }
     } finally {
       setPending(false)
     }
