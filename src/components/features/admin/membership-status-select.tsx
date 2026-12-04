@@ -22,35 +22,49 @@ export function MembershipStatusSelect({
   status: MembershipStatus
 }) {
   const router = useRouter()
-  const [value, setValue] = useState<MembershipStatus>(status)
+  const [localStatus, setLocalStatus] = useState<{
+    base: MembershipStatus
+    value: MembershipStatus
+  } | null>(null)
+  const value = localStatus?.base === status ? localStatus.value : status
   const [error, setError] = useState<string | null>(null)
-  const options = STATUS_TRANSITIONS[status]
+  const [pending, setPending] = useState(false)
+  const options = STATUS_TRANSITIONS[value]
 
   if (options.length === 0) {
-    return <MembershipStatusBadge status={status} />
+    return <MembershipStatusBadge status={value} />
   }
 
   async function handleChange(next: MembershipStatus) {
-    const previous = value
-    setValue(next)
+    if (pending || next === value) return
+
     setError(null)
+    setPending(true)
     const result = await updateMembershipStatusAction(
       membershipId,
       next as 'ACTIVE' | 'FROZEN' | 'CANCELLED',
     )
+    setPending(false)
     if (!result.ok) {
-      setValue(previous)
       setError(result.message ?? 'No se pudo cambiar el estado.')
       return
     }
+    setLocalStatus({ base: status, value: next })
     router.refresh()
   }
 
   return (
     <div>
-      <Select value={value} onValueChange={(next) => handleChange(next as MembershipStatus)}>
+      <Select
+        value={value}
+        onValueChange={(next) => {
+          const nextStatus = options.find((option) => option === next)
+          if (nextStatus) void handleChange(nextStatus)
+        }}
+      >
         <SelectTrigger
           aria-label="Cambiar estado de la membresía"
+          disabled={pending}
           className="h-8 min-w-28 px-2 py-1 text-xs"
         >
           <SelectValue />
