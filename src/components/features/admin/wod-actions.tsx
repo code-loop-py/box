@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { cancelWodAction, updateWodAction } from '@/actions/admin'
 import { ConfirmDialog } from '@/components/features/admin/confirm-dialog'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Modal } from '@/components/ui/modal'
 import { SelectField } from '@/components/ui/select-field'
 import { zonedDateTimeToIso } from '@/lib/datetime'
@@ -22,6 +23,7 @@ export function WodActions({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [fields, setFields] = useState<Record<string, string>>({})
   const [coachId, setCoachId] = useState(wod.coach_id ?? '')
 
   const date = wod.start_time.slice(0, 10)
@@ -45,9 +47,14 @@ export function WodActions({
     const newStart = String(form.get('start_time') ?? startTime)
     const newEnd = String(form.get('end_time') ?? endTime)
     const coachId = String(form.get('coach_id') ?? '')
+    if (!newDate) {
+      setFields({ date: 'Seleccioná una fecha.' })
+      return
+    }
 
     setPending(true)
     setError(null)
+    setFields({})
     const result = await updateWodAction(wod.wod_id, {
       title: String(form.get('title') ?? ''),
       description: String(form.get('description') || '') || undefined,
@@ -103,7 +110,19 @@ export function WodActions({
             />
           </label>
           <div className="grid gap-4 sm:grid-cols-3">
-            <LabeledInput name="date" label="Fecha" type="date" defaultValue={date} required />
+            <label className="block text-sm font-medium">
+              Fecha
+              <DatePicker
+                name="date"
+                label="Fecha"
+                defaultValue={date}
+                onValueChange={(next) => {
+                  if (next) setFields((current) => ({ ...current, date: '' }))
+                }}
+                error={fields.date}
+                required
+              />
+            </label>
             <LabeledInput name="start_time" label="Inicio" type="time" defaultValue={startTime} required />
             <LabeledInput name="end_time" label="Fin" type="time" defaultValue={endTime} required />
           </div>

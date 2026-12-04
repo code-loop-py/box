@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { DatePicker } from '@/components/ui/date-picker'
 import { cn } from '@/lib/utils'
 
 export type FilterOption = {
@@ -32,6 +33,7 @@ const ALL_VALUE = '__all__'
 
 type FiltersContextValue = {
   setParam: (name: string, value: string) => void
+  setParams: (values: Record<string, string>) => void
 }
 
 const FiltersContext = createContext<FiltersContextValue | null>(null)
@@ -41,7 +43,7 @@ function useFilterParams() {
   if (!context) {
     throw new Error('Los controles de filtro deben usarse dentro de <Filters>.')
   }
-  return context.setParam
+  return context
 }
 
 /**
@@ -66,14 +68,13 @@ export function Filters({
     paramsRef.current = new URLSearchParams(searchParams.toString())
   }, [searchParams])
 
-  const setParam = useCallback(
-    (name: string, value: string) => {
+  const setParams = useCallback(
+    (values: Record<string, string>) => {
       const params = new URLSearchParams(paramsRef.current)
-      if (value) {
-        params.set(name, value)
-      } else {
-        params.delete(name)
-      }
+      Object.entries(values).forEach(([name, value]) => {
+        if (value) params.set(name, value)
+        else params.delete(name)
+      })
       params.delete('page')
       paramsRef.current = params
 
@@ -85,9 +86,13 @@ export function Filters({
     },
     [router],
   )
+  const setParam = useCallback(
+    (name: string, value: string) => setParams({ [name]: value }),
+    [setParams],
+  )
 
   return (
-    <FiltersContext.Provider value={{ setParam }}>
+    <FiltersContext.Provider value={{ setParam, setParams }}>
       <div className={cn('mt-6 flex flex-wrap items-start gap-3', className)}>
         {children}
       </div>
@@ -117,7 +122,7 @@ export function FilterSearch({
   debounceMs?: number
   className?: string
 }) {
-  const setParam = useFilterParams()
+  const { setParam } = useFilterParams()
   const id = useId()
   const hintId = useId()
   const [value, setValue] = useState(defaultValue)
@@ -206,7 +211,7 @@ export function FilterSelect({
   allLabel?: string
   className?: string
 }) {
-  const setParam = useFilterParams()
+  const { setParam } = useFilterParams()
   const initialValue = value || (allLabel ? ALL_VALUE : undefined)
   const [selected, setSelected] = useState<string | undefined>(initialValue)
   const lastValue = useRef(value)
@@ -245,14 +250,16 @@ export function FilterDate({
   name,
   label,
   defaultValue = '',
+  placeholder = 'Seleccionar Fecha',
   className,
 }: {
   name: string
   label: string
   defaultValue?: string
+  placeholder?: string
   className?: string
 }) {
-  const setParam = useFilterParams()
+  const { setParam } = useFilterParams()
   const [value, setValue] = useState(defaultValue)
   const lastDefault = useRef(defaultValue)
 
@@ -263,16 +270,86 @@ export function FilterDate({
   }, [defaultValue])
 
   return (
-    <input
-      type="date"
+    <DatePicker
       name={name}
-      aria-label={label}
       value={value}
-      onChange={(event) => {
-        setValue(event.target.value)
-        setParam(name, event.target.value)
+      onValueChange={(next) => {
+        setValue(next)
+        setParam(name, next)
       }}
-      className={cn('rounded-lg border bg-white px-3 py-2.5 text-sm', className)}
+      label={label}
+      placeholder={placeholder}
+      className={cn('mt-0 w-auto min-w-40', className)}
+      containerClassName="w-auto shrink-0"
     />
+  )
+}
+
+/** Aplica el rango de fechas en una sola navegación cuando ambas fechas están completas. */
+export function FilterDateRange({
+  fromName = 'from',
+  toName = 'to',
+  fromLabel = 'Fecha desde',
+  toLabel = 'Fecha hasta',
+  defaultFrom = '',
+  defaultTo = '',
+  placeholder = 'Seleccionar fecha',
+}: {
+  fromName?: string
+  toName?: string
+  fromLabel?: string
+  toLabel?: string
+  defaultFrom?: string
+  defaultTo?: string
+  placeholder?: string
+}) {
+  const { setParams } = useFilterParams()
+  const [from, setFrom] = useState(defaultFrom)
+  const [to, setTo] = useState(defaultTo)
+  const lastDefaults = useRef({ from: defaultFrom, to: defaultTo })
+
+  useEffect(() => {
+    if (defaultFrom !== lastDefaults.current.from) {
+      lastDefaults.current.from = defaultFrom
+      setFrom(defaultFrom)
+    }
+    if (defaultTo !== lastDefaults.current.to) {
+      lastDefaults.current.to = defaultTo
+      setTo(defaultTo)
+    }
+  }, [defaultFrom, defaultTo])
+
+  function updateRange(nextFrom: string, nextTo: string) {
+    if (!nextFrom || !nextTo) return
+    setParams({ [fromName]: nextFrom, [toName]: nextTo })
+  }
+
+  return (
+    <>
+      <DatePicker
+        name={fromName}
+        label={fromLabel}
+        placeholder={placeholder}
+        value={from}
+        onValueChange={(next) => {
+          setFrom(next)
+          updateRange(next, to)
+        }}
+        className="mt-0 w-auto min-w-40"
+        containerClassName="w-auto shrink-0"
+      />
+      <DatePicker
+        name={toName}
+        label={toLabel}
+        placeholder={placeholder}
+        value={to}
+        onValueChange={(next) => {
+          setTo(next)
+          updateRange(from, next)
+        }}
+        className="mt-0 w-auto min-w-40"
+        containerClassName="w-auto shrink-0"
+      />
+    </>
   )
 }

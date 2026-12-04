@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createMembershipAction } from '@/actions/admin'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Modal } from '@/components/ui/modal'
 import { SelectField } from '@/components/ui/select-field'
 import { newIdempotencyKey } from '@/lib/admin-view'
@@ -30,12 +31,21 @@ export function RegisterPaymentForm({
   const [fields, setFields] = useState<Record<string, string>>({})
   const [userId, setUserId] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('TRANSFER')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     if (!userId) {
       setFields({ user_id: 'Seleccioná un atleta.' })
+      return
+    }
+    if (!startDate || !endDate) {
+      setFields({
+        ...(!startDate ? { start_date: 'Seleccioná una fecha.' } : {}),
+        ...(!endDate ? { end_date: 'Seleccioná una fecha.' } : {}),
+      })
       return
     }
     setPending(true)
@@ -96,8 +106,34 @@ export function RegisterPaymentForm({
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Desde" name="start_date" type="date" error={fields.start_date} required />
-          <Input label="Hasta" name="end_date" type="date" error={fields.end_date} required />
+          <label className="block text-sm font-medium">
+            Desde
+            <DatePicker
+              name="start_date"
+              label="Desde"
+              value={startDate}
+              onValueChange={(next) => {
+                setStartDate(next)
+                setFields((current) => ({ ...current, start_date: '' }))
+              }}
+              error={fields.start_date}
+              required
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Hasta
+            <DatePicker
+              name="end_date"
+              label="Hasta"
+              value={endDate}
+              onValueChange={(next) => {
+                setEndDate(next)
+                setFields((current) => ({ ...current, end_date: '' }))
+              }}
+              error={fields.end_date}
+              required
+            />
+          </label>
         </div>
         <SelectField
           label="Método de pago"

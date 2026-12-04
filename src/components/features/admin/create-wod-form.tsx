@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createWodAction } from '@/actions/admin'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Modal } from '@/components/ui/modal'
 import { SelectField } from '@/components/ui/select-field'
 import { zonedDateTimeToIso } from '@/lib/datetime'
@@ -23,6 +24,7 @@ export function CreateWodForm({
   const [error, setError] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [coachId, setCoachId] = useState('')
+  const [date, setDate] = useState(defaultDate)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -31,6 +33,10 @@ export function CreateWodForm({
     const startTime = String(form.get('start_time') ?? '')
     const endTime = String(form.get('end_time') ?? '')
     const coachId = String(form.get('coach_id') ?? '')
+    if (!date) {
+      setFields({ date: 'Seleccioná una fecha.' })
+      return
+    }
 
     setPending(true)
     setError(null)
@@ -68,7 +74,20 @@ export function CreateWodForm({
           />
         </label>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Input label="Fecha" name="date" type="date" defaultValue={defaultDate} required />
+          <label className="block text-sm font-medium">
+            Fecha
+            <DatePicker
+              name="date"
+              label="Fecha"
+              value={date}
+              onValueChange={(next) => {
+                setDate(next)
+                setFields((current) => ({ ...current, date: '' }))
+              }}
+              error={fields.date}
+              required
+            />
+          </label>
           <Input label="Inicio" name="start_time" type="time" defaultValue="18:00" required />
           <Input label="Fin" name="end_time" type="time" defaultValue="19:00" required />
         </div>

@@ -1,7 +1,7 @@
 'use client'
 
+import { DatePicker } from '@/components/ui/date-picker'
 import {
-  getDayButtonLabel,
   getMonthLabel,
   getSlotTimes,
   groupClassesByDay,
@@ -30,6 +30,8 @@ export function ClassDateFilter({
   const days = groupClassesByDay(classes)
   const times = getSlotTimes(classes)
   const monthLabel = getMonthLabel(selection.dayKey ?? days[0]?.dayKey ?? todayKey)
+  const selectedDay = selection.dayKey ?? days[0]?.dayKey ?? todayKey
+  const availableDays = new Set(days.map((day) => day.dayKey))
 
   return (
     <section aria-label="Filtrar agenda" className="space-y-4">
@@ -38,23 +40,18 @@ export function ClassDateFilter({
         <p className="text-xs text-muted">Elegí un día y una franja horaria.</p>
       </div>
 
-      <div
-        role="group"
-        aria-label="Elegir día"
-        className="flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible"
-      >
-        {days.map((day) => (
-          <button
-            key={day.dayKey}
-            type="button"
-            aria-pressed={selection.dayKey === day.dayKey}
-            onClick={() => onChange({ ...selection, dayKey: day.dayKey })}
-            className={buttonClass(selection.dayKey === day.dayKey)}
-          >
-            {getDayButtonLabel(day, todayKey)}
-          </button>
-        ))}
-      </div>
+      <DatePicker
+        name="class-date"
+        label="Elegir día"
+        value={selectedDay}
+        onValueChange={(dayKey) => onChange({ ...selection, dayKey })}
+        disabledDays={(date) =>
+          !availableDays.has(
+            `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+          )
+        }
+        className="mt-0 w-64"
+      />
 
       <div
         role="group"

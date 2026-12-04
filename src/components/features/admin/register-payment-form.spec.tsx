@@ -47,8 +47,10 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('option', { name: /Camila Ruiz/ }))
   fireEvent.change(screen.getByLabelText('Plan'), { target: { value: 'Libre mensual' } })
   fireEvent.change(screen.getByLabelText('Importe'), { target: { value: '250000' } })
-  fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-11-01' } })
-  fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-11-30' } })
+  await user.click(screen.getByRole('button', { name: 'Desde' }))
+  await user.click(screen.getByRole('button', { name: /Hoy,/ }))
+  await user.click(screen.getByRole('button', { name: 'Hasta' }))
+  await user.click(screen.getByRole('button', { name: /Hoy,/ }))
 }
 
 async function submit(form: HTMLFormElement) {
@@ -139,6 +141,18 @@ describe('RegisterPaymentForm', () => {
     fireEvent.submit(form)
 
     expect(await screen.findByText('Seleccioná un atleta.')).toBeInTheDocument()
+    expect(mocks.createMembershipAction).not.toHaveBeenCalled()
+  })
+
+  it('no envía el formulario sin fechas y muestra los errores de fecha', async () => {
+    const user = userEvent.setup()
+    const { form } = renderForm()
+
+    await user.click(screen.getByRole('combobox', { name: 'Atleta' }))
+    await user.click(await screen.findByRole('option', { name: /Camila Ruiz/ }))
+    fireEvent.submit(form)
+
+    expect(await screen.findAllByText('Seleccioná una fecha.')).toHaveLength(2)
     expect(mocks.createMembershipAction).not.toHaveBeenCalled()
   })
 })
