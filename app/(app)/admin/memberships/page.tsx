@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
+import { AdminMembershipsSkeleton } from '@/components/features/admin/admin-memberships-skeleton'
 import { AdminMembershipsView } from '@/components/features/admin/admin-memberships-view'
 
 export const metadata: Metadata = {
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function AdminMembershipsPage() {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-surface" />}>
+    <Suspense fallback={<AdminMembershipsSkeleton />}>
       <AdminMembershipsView />
     </Suspense>
   )

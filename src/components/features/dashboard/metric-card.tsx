@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { getErrorMessage } from '@/lib/errors'
 
 export type MetricCardState = 'success' | 'loading' | 'empty' | 'error'
@@ -34,7 +35,7 @@ export function MetricCard({
       <section aria-label={label} data-testid={testId} className={BASE}>
         <div role="status" aria-live="polite">
           <span className="sr-only">Cargando {label}</span>
-          <div className="h-8 w-20 animate-pulse rounded bg-brand-soft" />
+          <Skeleton className="h-8 w-20" />
         </div>
         <p className="mt-4 text-xs font-medium uppercase tracking-wide text-zinc-600">
           {label}

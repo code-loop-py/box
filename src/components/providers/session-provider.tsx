@@ -6,6 +6,7 @@ import { ApiError } from '@/api/client'
 import { getMyMemberships } from '@/api/memberships'
 import { getMe } from '@/api/users'
 import { AppChrome, type HeaderMembership } from '@/components/layout/app-chrome'
+import { Skeleton } from '@/components/ui/skeleton'
 import { clearSessionToken, getClientToken } from '@/lib/client-session'
 import { AUTH_CODES, getErrorMessage } from '@/lib/errors'
 import { getHeaderMembership } from '@/lib/membership-view'
@@ -119,9 +120,26 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
 function ShellFallback() {
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="h-10 w-40 animate-pulse rounded-lg bg-surface" />
-      <div className="mt-8 h-64 animate-pulse rounded-2xl bg-surface" />
+    <div className="min-h-screen bg-background p-6" role="status" aria-label="Cargando BOX">
+      <div className="mx-auto flex max-w-7xl items-center justify-between border-b pb-5">
+        <Skeleton className="h-9 w-36 rounded-lg" />
+        <Skeleton className="size-10 rounded-full" />
+      </div>
+      <main className="mx-auto mt-8 max-w-7xl space-y-6">
+        <Skeleton className="h-9 w-64 max-w-full rounded-lg" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((key) => (
+            <div key={key} className="rounded-xl border bg-surface p-5">
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="mt-2 h-3 w-28" />
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Skeleton className="h-64 rounded-2xl" />
+          <Skeleton className="h-64 rounded-2xl" />
+        </div>
+      </main>
     </div>
   )
 }

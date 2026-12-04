@@ -7,6 +7,7 @@ import { useSession } from '@/components/providers/session-provider'
 import { MetricCard } from '@/components/features/dashboard/metric-card'
 import { NextWodsCard } from '@/components/features/dashboard/next-wods-card'
 import { PanelHeader } from '@/components/features/dashboard/panel-header'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useApiData } from '@/hooks/use-api-data'
 import { toPanelGeneralView } from '@/lib/dashboard-view'
 import { getBoxToday } from '@/lib/datetime'
@@ -162,13 +163,27 @@ function PanelFallback() {
   return (
     <div className="space-y-6" role="status" aria-live="polite">
       <span className="sr-only">Cargando panel general</span>
-      <div className="h-10 w-72 animate-pulse rounded-lg bg-surface" />
+      <Skeleton className="h-10 w-72 max-w-full rounded-lg" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((key) => (
-          <div key={key} className="h-28 animate-pulse rounded-xl bg-surface" />
+          <div key={key} className="rounded-xl border bg-surface p-5">
+            <Skeleton className="h-8 w-20" />
+            <Skeleton className="mt-3 h-3 w-28" />
+          </div>
         ))}
       </div>
-      <div className="h-64 animate-pulse rounded-xl bg-surface" />
+      <div className="space-y-4 rounded-xl border bg-surface p-5">
+        <Skeleton className="h-5 w-44" />
+        {[0, 1, 2].map((key) => (
+          <div key={key} className="flex items-center gap-3 border-b pb-4 last:border-b-0">
+            <Skeleton className="size-9 rounded-lg" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3 w-40" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

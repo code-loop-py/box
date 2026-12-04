@@ -25,3 +25,30 @@ body {
 ::selection {
   background: #d4d4d8;
 }
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #e4e4e7;
+}
+
+.skeleton-shimmer::after {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 70%), transparent);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  content: '';
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after {
+    animation: none;
+  }
+}

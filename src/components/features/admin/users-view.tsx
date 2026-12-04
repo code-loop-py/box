@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { ApiError } from '@/api/client'
 import { listUsers } from '@/api/admin-users'
 import { CreateUserTrigger } from '@/components/features/admin/create-user-trigger'
+import { AdminUsersSkeleton } from '@/components/features/admin/admin-users-skeleton'
 import { UserMetrics } from '@/components/features/admin/user-metrics'
 import { UserTable } from '@/components/features/admin/user-table'
 import { useSession } from '@/components/providers/session-provider'
@@ -63,7 +64,7 @@ export function UsersView() {
   const state = useApiData((token) => loadUsers(token, page, q, role), [page, q, role])
 
   if (state.status === 'loading') {
-    return <div className="h-96 animate-pulse rounded-xl bg-surface" />
+    return <AdminUsersSkeleton />
   }
 
   if (state.status === 'error') {
