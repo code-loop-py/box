@@ -22,7 +22,7 @@ npm.cmd run dev -- -p 3001
 
 > En Windows PowerShell usá `npm.cmd`; `npm run ...` puede fallar por la política de ejecución de scripts.
 
-Abrí http://localhost:3001. Las rutas privadas redirigen a `/login`; la cookie de sesión es `httpOnly` y se escribe desde los Route Handlers de `app/api/auth/`.
+Abrí http://localhost:3001. Las rutas privadas redirigen a `/login`. El navegador llama directo a la API con `Authorization: Bearer <jwt>`; el token vive en la cookie `box_session`, legible por JavaScript para que `proxy.ts` proteja las navegaciones completas.
 
 ## Verificación
 
@@ -37,5 +37,5 @@ npm.cmd run build
 - `app/(auth)/` — login.
 - `app/(app)/` — shell y rutas privadas, incluida `admin/`.
 - `src/api/` — cliente HTTP y acceso a endpoints.
-- `src/actions/` — Server Actions para escrituras.
-- `src/lib/` — sesión, errores, fechas y helpers compartidos.
+- `src/actions/` — operaciones de escritura ejecutadas en el navegador.
+- `src/lib/` — sesión cliente, errores, fechas y helpers compartidos.

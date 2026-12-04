@@ -1,18 +1,16 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 export function BookingsError({
   code,
   message,
   requestId,
+  onRetry,
 }: {
   code: string
   message: string
   requestId?: string
+  onRetry: () => void
 }) {
-  const router = useRouter()
-
   return (
     <div role="alert" className="rounded-2xl border bg-surface p-6">
       <h2 className="text-lg font-semibold">No pudimos cargar tus reservas</h2>
@@ -23,7 +21,7 @@ export function BookingsError({
       </p>
       <button
         type="button"
-        onClick={() => router.refresh()}
+        onClick={onRetry}
         className="mt-5 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white"
       >
         Reintentar

@@ -1,9 +1,8 @@
-'use server'
-
 import { ApiError } from '@/api/client'
 import { cancelBooking, createBooking } from '@/api/bookings'
+import { getClientToken } from '@/lib/client-session'
 import { actionFailure, getErrorMessage } from '@/lib/errors'
-import { getToken } from '@/lib/session'
+import { notifyDataChange } from '@/lib/refresh-bus'
 import type {
   ActionResult,
   CancelBookingResult,
@@ -36,10 +35,11 @@ export async function bookWodAction(
   wodId: string,
   idempotencyKey: string,
 ): Promise<ActionResult<CreateBookingResult & { statusText?: string }>> {
-  const token = await getToken()
+  const token = getClientToken()
   if (!token) return missingToken()
   try {
     const data = await createBooking(token, wodId, idempotencyKey)
+    notifyDataChange()
     return { ok: true, data }
   } catch (error) {
     return fail(error)
@@ -49,10 +49,11 @@ export async function bookWodAction(
 export async function cancelBookingAction(
   bookingId: string,
 ): Promise<ActionResult<CancelBookingResult>> {
-  const token = await getToken()
+  const token = getClientToken()
   if (!token) return missingToken()
   try {
     const data = await cancelBooking(token, bookingId)
+    notifyDataChange()
     return {
       ok: true,
       data,

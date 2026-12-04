@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { MembershipChip } from '@/components/features/memberships/membership-chip'
 import { UserMenu } from '@/components/layout/user-menu'
+import { clearSessionToken } from '@/lib/client-session'
 
 export function Header({
   roleLabel,
@@ -21,8 +22,8 @@ export function Header({
 }) {
   const router = useRouter()
 
-  async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST' })
+  function handleLogout() {
+    clearSessionToken()
     router.replace('/login')
     router.refresh()
   }

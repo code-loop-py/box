@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import {
   Select,
   SelectContent,
@@ -16,53 +16,6 @@ export type SelectOption = {
 }
 
 export const SELECT_NONE = '__none__'
-
-const ALL_VALUE = '__all__'
-
-/**
- * Select para filtros GET. Mantiene un input oculto con el nombre esperado por
- * el formulario y traduce la opción «todos» a un valor vacío para no enviar
- * filtros innecesarios.
- */
-export function FilterSelect({
-  name,
-  label,
-  value,
-  options,
-  placeholder,
-  allLabel,
-  className,
-}: {
-  name: string
-  label: string
-  value?: string
-  options: SelectOption[]
-  placeholder: string
-  allLabel?: string
-  className?: string
-}) {
-  const [selected, setSelected] = useState(value || (allLabel ? ALL_VALUE : ''))
-  const hiddenValue = selected === ALL_VALUE ? '' : selected
-
-  return (
-    <>
-      <Select value={selected} onValueChange={setSelected}>
-        <SelectTrigger aria-label={label} className={className}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {allLabel && <SelectItem value={ALL_VALUE}>{allLabel}</SelectItem>}
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <input type="hidden" name={name} value={hiddenValue} />
-    </>
-  )
-}
 
 /**
  * Select de formulario con etiqueta, error y soporte para `FormData`.

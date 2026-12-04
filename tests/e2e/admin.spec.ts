@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, request, test } from '@playwright/test'
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 const BASE = process.env.BOX_BASE_URL ?? 'http://localhost:3001'
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1'
@@ -96,7 +96,7 @@ async function call<T>(
     headers: options.headers,
   })
   const body = (await response.json().catch(() => ({}))) as Envelope<T>
-  return { status: response.status(), body }
+  return { status: response.status(), body, headers: response.headers() }
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -165,6 +165,19 @@ function futureWeekDate(today: string): string {
   return addDays(today, 8)
 }
 
+/** El registro está limitado a 3 por minuto: espera `Retry-After` y reintenta. */
+async function registerUser(api: APIRequestContext, data: Record<string, string>) {
+  for (let attempt = 0; ; attempt += 1) {
+    const result = await call<{ user_id: string }>(api, '/users/register', {
+      method: 'POST',
+      data,
+    })
+    if (result.status !== 429 || attempt >= 4) return result
+    const seconds = Number(result.headers['retry-after'] ?? 10) || 10
+    await new Promise((resolve) => setTimeout(resolve, Math.min(seconds, 65) * 1000))
+  }
+}
+
 async function ensureUser(email: string, fullName: string): Promise<Person> {
   // La consulta ADMIN evita un login nuevo por cada usuario sembrado (rate limit).
   const existing = await call<UserDto[]>(
@@ -174,9 +187,11 @@ async function ensureUser(email: string, fullName: string): Promise<Person> {
   const found = existing.body.data?.find((user) => user.email === email)
   if (found) return { user_id: found.user_id, email, full_name: found.full_name }
 
-  const registered = await call<{ user_id: string }>(publicApi, '/users/register', {
-    method: 'POST',
-    data: { email, password: PASSWORD, full_name: fullName, role: 'ATHLETE' },
+  const registered = await registerUser(publicApi, {
+    email,
+    password: PASSWORD,
+    full_name: fullName,
+    role: 'ATHLETE',
   })
   expect(registered.status, JSON.stringify(registered.body)).toBe(201)
   return { user_id: registered.body.data?.user_id ?? '', email, full_name: fullName }
@@ -225,18 +240,30 @@ async function loginState(email: string): Promise<StorageState> {
     }
   }
 
-  const context = await request.newContext({ baseURL: BASE })
+  const context = await request.newContext({ baseURL: API })
   try {
-    const response = await context.post('/api/auth/login', {
+    const response = await context.post(`${API}/auth/login`, {
       data: { email, password: PASSWORD },
     })
     expect(response.ok(), `login de ${email}: ${response.status()}`).toBeTruthy()
-    const state = await context.storageState()
-    // Los tests corren sobre http://localhost; las cookies Secure no se enviarían.
-    return {
-      ...state,
-      cookies: state.cookies.map((cookie) => ({ ...cookie, secure: false })),
+    const body = (await response.json()) as {
+      data: { access_token: string; expires_in?: number }
     }
+    return {
+      cookies: [
+        {
+          name: 'box_session',
+          value: body.data.access_token,
+          domain: new URL(BASE).hostname,
+          path: '/',
+          expires: Math.floor(Date.now() / 1000) + (body.data.expires_in ?? 3600),
+          httpOnly: false,
+          secure: false,
+          sameSite: 'Lax',
+        },
+      ],
+      origins: [],
+    } as StorageState
   } finally {
     await context.dispose()
   }
@@ -246,6 +273,25 @@ async function openSidebarIfNeeded(page: Page) {
   if ((page.viewportSize()?.width ?? 1280) < 1024) {
     const menu = page.getByRole('button', { name: 'Abrir menú' })
     if (await menu.isVisible()) await menu.click()
+  }
+}
+
+/**
+ * El alta de usuarios comparte el límite público de 3 registros por minuto: si
+ * otra suite consumió la ventana, el diálogo queda abierto con un 429. Se
+ * espera `Retry-After` y se repite el submit sin cambiar los datos.
+ */
+async function submitNewUser(page: Page, dialog: Locator) {
+  for (let attempt = 0; ; attempt += 1) {
+    const responsePromise = page.waitForResponse(
+      (response) =>
+        response.url().includes('/users/register') && response.request().method() === 'POST',
+    )
+    await dialog.getByRole('button', { name: 'Crear usuario' }).click()
+    const response = await responsePromise
+    if (response.status() !== 429 || attempt >= 4) return
+    const seconds = Number(response.headers()['retry-after'] ?? 60) || 60
+    await page.waitForTimeout(Math.min(seconds, 65) * 1000)
   }
 }
 
@@ -264,7 +310,10 @@ async function expectNoAaViolations(page: Page, label: string, include?: string)
   ).toEqual([])
 }
 
-test.describe.serial('F7 · Administración', () => {
+test.describe('F7 · Administración', () => {
+  // Las siembras usan el registro público (3/min) y esperan `Retry-After`.
+  test.describe.configure({ mode: 'serial', timeout: 240_000 })
+
   test.beforeAll(async () => {
     admin = await request.newContext({
       baseURL: API,
@@ -285,9 +334,11 @@ test.describe.serial('F7 · Administración', () => {
 
     const freshEmail = `e2e-f7-hoy-${Date.now()}@box-core.test`
     const freshName = `${PREFIX} Alta hoy`
-    const fresh = await call<{ user_id: string }>(publicApi, '/users/register', {
-      method: 'POST',
-      data: { email: freshEmail, password: PASSWORD, full_name: freshName, role: 'ATHLETE' },
+    const fresh = await registerUser(publicApi, {
+      email: freshEmail,
+      password: PASSWORD,
+      full_name: freshName,
+      role: 'ATHLETE',
     })
     expect(fresh.status, JSON.stringify(fresh.body)).toBe(201)
 
@@ -431,7 +482,7 @@ test.describe.serial('F7 · Administración', () => {
     await dialog.getByLabel('Contraseña').fill(PASSWORD)
     await dialog.getByRole('combobox', { name: 'Rol' }).click()
     await page.getByRole('option', { name: 'Entrenador' }).click()
-    await dialog.getByRole('button', { name: 'Crear usuario' }).click()
+    await submitNewUser(page, dialog)
     await expect(dialog).toHaveCount(0)
 
     const after = (await page.context().cookies(BASE)).find(
@@ -453,7 +504,7 @@ test.describe.serial('F7 · Administración', () => {
     await duplicate.getByLabel('Nombre completo').fill(`${PREFIX} Duplicado`)
     await duplicate.getByLabel('Email').fill(email)
     await duplicate.getByLabel('Contraseña').fill(PASSWORD)
-    await duplicate.getByRole('button', { name: 'Crear usuario' }).click()
+    await submitNewUser(page, duplicate)
 
     await expect(duplicate.getByRole('alert')).toContainText('Ya existe un usuario con ese email.')
     await expect(duplicate.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true')

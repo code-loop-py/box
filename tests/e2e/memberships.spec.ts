@@ -37,11 +37,29 @@ async function login(email: string, password: string): Promise<StorageState> {
     }
   }
 
-  const context = await request.newContext({ baseURL: FRONT_URL })
+  const context = await request.newContext({ baseURL: API_URL })
   try {
-    const response = await context.post('/api/auth/login', { data: { email, password } })
+    const response = await context.post(`${API_URL}/auth/login`, { data: { email, password } })
     expect(response.ok(), `login ${email}: ${response.status()}`).toBeTruthy()
-    return await context.storageState()
+    const body = (await response.json()) as {
+      data: { access_token: string; expires_in?: number }
+    }
+    const token = body.data.access_token
+    return {
+      cookies: [
+        {
+          name: 'box_session',
+          value: token,
+          domain: new URL(FRONT_URL).hostname,
+          path: '/',
+          expires: Math.floor(Date.now() / 1000) + (body.data.expires_in ?? 3600),
+          httpOnly: false,
+          secure: false,
+          sameSite: 'Lax',
+        },
+      ],
+      origins: [],
+    } as StorageState
   } finally {
     await context.dispose()
   }

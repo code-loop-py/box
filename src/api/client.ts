@@ -7,6 +7,14 @@ import type {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1'
 
+/**
+ * Log detallado de las llamadas al backend en la terminal de `next dev`.
+ * Se activa con `API_DEBUG=true` y está pensado solo para desarrollo local:
+ * imprime cabeceras y cuerpo, incluido el token de autorización.
+ */
+const DEBUG_ENABLED = process.env.API_DEBUG === 'true' || process.env.API_DEBUG === '1'
+const DEBUG_BODY_LIMIT = 4000
+
 export class ApiError extends Error {
   readonly code: string
   readonly status: number
@@ -62,6 +70,33 @@ function buildUrl(path: string, query?: Record<string, QueryValue>): string {
   return url.toString()
 }
 
+function debugHeaders(headers: Headers | Record<string, string>): string {
+  const entries = headers instanceof Headers ? Array.from(headers.entries()) : Object.entries(headers)
+  return entries.map(([name, value]) => `    ${name}: ${value}`).join('\n')
+}
+
+function truncate(value: string): string {
+  return value.length > DEBUG_BODY_LIMIT
+    ? `${value.slice(0, DEBUG_BODY_LIMIT)}… (${value.length} caracteres)`
+    : value
+}
+
+function logRequest(method: string, url: string, headers: Record<string, string>, body?: string) {
+  console.log(`[api] ➜ ${method} ${url}`)
+  console.log(`[api]   request headers\n${debugHeaders(headers)}`)
+  if (body !== undefined) console.log(`[api]   request body\n${truncate(body)}`)
+}
+
+function logResponse(response: Response, startedAt: number) {
+  const elapsed = Math.round(performance.now() - startedAt)
+  console.log(`[api] ⬅ ${response.status} ${response.statusText} (${elapsed}ms)`)
+  console.log(`[api]   response headers\n${debugHeaders(response.headers)}`)
+}
+
+function logResponseBody(payload: unknown) {
+  console.log(`[api]   response body\n${truncate(JSON.stringify(payload))}`)
+}
+
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
@@ -75,17 +110,29 @@ export async function apiRequest<T>(
   if (options.token) headers.Authorization = `Bearer ${options.token}`
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey
 
+  const url = buildUrl(path, options.query)
+  const method = options.method ?? 'GET'
+  const body = options.body === undefined ? undefined : JSON.stringify(options.body)
+  const startedAt = DEBUG_ENABLED ? performance.now() : 0
+
+  if (DEBUG_ENABLED) logRequest(method, url, headers, body)
+
   let response: Response
   try {
-    response = await fetch(buildUrl(path, options.query), {
-      method: options.method ?? 'GET',
+    response = await fetch(url, {
+      method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body,
       cache: 'no-store',
     })
-  } catch {
+  } catch (error) {
+    if (DEBUG_ENABLED) {
+      console.log(`[api] ✖ ${method} ${url} sin respuesta`, error)
+    }
     throw new ApiError('SERVICE_UNAVAILABLE', 'No se pudo conectar con la API.', 503)
   }
+
+  if (DEBUG_ENABLED) logResponse(response, startedAt)
 
   let payload: SuccessEnvelope<T> | ErrorEnvelope
   try {
@@ -97,6 +144,8 @@ export async function apiRequest<T>(
       response.status,
     )
   }
+
+  if (DEBUG_ENABLED) logResponseBody(payload)
 
   if (!response.ok || payload.success === false) {
     const error = payload as ErrorEnvelope
