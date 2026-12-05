@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { DeleteUserButton } from '@/components/features/admin/delete-user-button'
 import { EditUserForm } from '@/components/features/admin/edit-user-form'
+import { Button } from '@/components/ui/button'
 import type { UserItem } from '@/types/api'
 
 export function UserActions({
@@ -19,13 +20,14 @@ export function UserActions({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex gap-2">
-        <button
+        <Button
           type="button"
+          variant="secondary"
           onClick={() => setEditing(true)}
-          className="rounded-lg border px-3 py-1.5 text-xs"
+          className="h-9 rounded-lg px-3 py-2 text-sm font-normal"
         >
           Editar
-        </button>
+        </Button>
         <DeleteUserButton user={user} isSelf={isSelf} />
       </div>
       {notice && (

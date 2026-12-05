@@ -27,7 +27,13 @@ type WodDto = {
   confirmed_count: number
   waitlist_count: number
 }
-type UserDto = { user_id: string; email: string; full_name: string; role: string }
+type UserDto = {
+  user_id: string
+  email: string
+  full_name: string
+  role: string
+  is_active?: boolean
+}
 type RosterEntryDto = {
   booking_id: string
   user_id: string
@@ -45,6 +51,7 @@ type RosterDto = {
 type MembershipDto = {
   membership_id: string
   plan_name: string
+  amount_paid: number
   user_id: string
   status: string
 }
@@ -185,7 +192,19 @@ async function ensureUser(email: string, fullName: string): Promise<Person> {
     `/users?q=${encodeURIComponent(email)}&limit=100`,
   )
   const found = existing.body.data?.find((user) => user.email === email)
-  if (found) return { user_id: found.user_id, email, full_name: found.full_name }
+  if (found) {
+    // La base de desarrollo persiste entre corridas: si una corrida anterior
+    // dio de baja al usuario, la promoción de waitlist lo descarta. Se
+    // reactiva para que el escenario sea idempotente.
+    if (found.is_active === false) {
+      const reactivated = await call(admin, `/users/${found.user_id}`, {
+        method: 'PATCH',
+        data: { is_active: true },
+      })
+      expect(reactivated.status, JSON.stringify(reactivated.body)).toBe(200)
+    }
+    return { user_id: found.user_id, email, full_name: found.full_name }
+  }
 
   const registered = await registerUser(publicApi, {
     email,
@@ -293,6 +312,24 @@ async function submitNewUser(page: Page, dialog: Locator) {
     const seconds = Number(response.headers()['retry-after'] ?? 60) || 60
     await page.waitForTimeout(Math.min(seconds, 65) * 1000)
   }
+}
+
+/**
+ * Abre el date-picker y elige una fecha por su ISO (`yyyy-MM-dd`).
+ * La grilla de react-day-picker expone `data-day` en cada celda, así que no
+ * dependemos de los textos localizados de los días.
+ */
+async function selectDate(page: Page, scope: Locator, label: string, iso: string) {
+  await scope.getByRole('button', { name: label, exact: true }).click()
+  const [year, month] = iso.split('-').map(Number)
+  const today = new Date()
+  const monthOffset =
+    (year - today.getFullYear()) * 12 + month - 1 - today.getMonth()
+  const navigationButton = monthOffset < 0 ? 'Mes anterior' : 'Mes siguiente'
+  for (let index = 0; index < Math.abs(monthOffset); index += 1) {
+    await page.getByRole('button', { name: navigationButton }).click()
+  }
+  await page.locator(`[data-day="${iso}"] button`).click()
 }
 
 async function expectNoAaViolations(page: Page, label: string, include?: string) {
@@ -432,11 +469,11 @@ test.describe('F7 · Administración', () => {
     page,
   }) => {
     const [all, athletes, coaches, admins, list] = await Promise.all([
-      call(admin, '/users?limit=1'),
-      call(admin, '/users?limit=1&role=ATHLETE'),
-      call(admin, '/users?limit=1&role=COACH'),
-      call(admin, '/users?limit=1&role=ADMIN'),
-      call(admin, '/users?page=1&limit=20'),
+      call(admin, '/users?limit=1&is_active=true'),
+      call(admin, '/users?limit=1&role=ATHLETE&is_active=true'),
+      call(admin, '/users?limit=1&role=COACH&is_active=true'),
+      call(admin, '/users?limit=1&role=ADMIN&is_active=true'),
+      call(admin, '/users?page=1&limit=20&is_active=true'),
     ])
 
     await page.goto('/admin/users')
@@ -534,7 +571,7 @@ test.describe('F7 · Administración', () => {
     await page.getByRole('button', { name: 'Crear turno' }).click()
     const dialog = page.getByRole('dialog', { name: 'Crear turno' })
     await dialog.getByLabel('Título').fill(validTitle)
-    await dialog.getByLabel('Fecha').fill(seeded.wodDate)
+    await selectDate(page, dialog, 'Fecha', seeded.wodDate)
     await dialog.getByLabel('Inicio').fill('20:00')
     await dialog.getByLabel('Fin').fill('21:00')
     await dialog.getByLabel('Aforo').fill('8')
@@ -550,10 +587,16 @@ test.describe('F7 · Administración', () => {
       `No se creó el turno ${validTitle}`,
     ).toBeTruthy()
 
+    // La creación cierra el diálogo mientras `router.refresh()` sigue en vuelo.
+    // Recargar antes del segundo diálogo evita que el nuevo date-picker pierda
+    // la fecha al re-renderizarse la página.
+    await page.goto('/admin/schedule')
+    await expect(page.getByText(weekLabel(seeded.today), { exact: true })).toBeVisible()
+
     await page.getByRole('button', { name: 'Crear turno' }).click()
     const invalid = page.getByRole('dialog', { name: 'Crear turno' })
     await invalid.getByLabel('Título').fill(`${PREFIX} UI inválido`)
-    await invalid.getByLabel('Fecha').fill(seeded.wodDate)
+    await selectDate(page, invalid, 'Fecha', seeded.wodDate)
     await invalid.getByLabel('Inicio').fill('21:00')
     await invalid.getByLabel('Fin').fill('20:00')
     await invalid.getByRole('button', { name: 'Crear turno' }).click()
@@ -624,15 +667,16 @@ test.describe('F7 · Administración', () => {
     await expect(metrics).toContainText('Total cobrado')
     await expect(metrics).not.toContainText('Pendiente de confirmación')
 
-    const planName = `${PREFIX} Pago UI`
+    const planName = 'Por día'
     await page.getByRole('button', { name: 'Registrar pago' }).click()
     const dialog = page.getByRole('dialog', { name: 'Registrar pago' })
     await dialog.getByRole('combobox', { name: 'Atleta' }).click()
     await page.getByRole('option', { name: seeded.detail.athlete1.full_name }).click()
-    await dialog.getByLabel('Plan').fill(planName)
-    await dialog.getByLabel('Importe').fill('150000')
-    await dialog.getByLabel('Desde').fill(seeded.today)
-    await dialog.getByLabel('Hasta').fill(addDays(seeded.today, 30))
+    await dialog.getByRole('combobox', { name: 'Plan' }).click()
+    await page.getByRole('option', { name: planName }).click()
+    await expect(dialog.getByLabel('Importe')).toHaveValue('20.000')
+    await selectDate(page, dialog, 'Desde', seeded.today)
+    await selectDate(page, dialog, 'Hasta', addDays(seeded.today, 30))
     await dialog.getByRole('button', { name: 'Registrar pago' }).click()
     await expect(dialog).toHaveCount(0)
 
@@ -641,7 +685,9 @@ test.describe('F7 · Administración', () => {
       `/memberships?user_id=${seeded.cancelled.userId}&limit=100`,
     )
     expect(
-      saved.body.data?.some((membership) => membership.plan_name === planName),
+      saved.body.data?.some(
+        (membership) => membership.plan_name === planName && membership.amount_paid === 20_000,
+      ),
       `No se registró el pago ${planName}`,
     ).toBeTruthy()
 

@@ -51,7 +51,7 @@ export function SelectField({
   triggerClassName?: string
 }) {
   const id = useId()
-  const selected = value || (noneLabel ? SELECT_NONE : undefined)
+  const selected = value || (noneLabel ? SELECT_NONE : '')
 
   return (
     <div className={cn('block text-sm font-medium', className)}>

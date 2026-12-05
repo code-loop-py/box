@@ -45,8 +45,8 @@ function renderForm(onClose = vi.fn()) {
 async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('combobox', { name: 'Atleta' }))
   await user.click(await screen.findByRole('option', { name: /Camila Ruiz/ }))
-  fireEvent.change(screen.getByLabelText('Plan'), { target: { value: 'Libre mensual' } })
-  fireEvent.change(screen.getByLabelText('Importe'), { target: { value: '250000' } })
+  await user.click(screen.getByRole('combobox', { name: 'Plan' }))
+  await user.click(await screen.findByRole('option', { name: 'Mensual' }))
   await user.click(screen.getByRole('button', { name: 'Desde' }))
   await user.click(screen.getByRole('button', { name: /Hoy,/ }))
   await user.click(screen.getByRole('button', { name: 'Hasta' }))
@@ -76,11 +76,16 @@ describe('RegisterPaymentForm', () => {
 
     const { form, onClose } = renderForm()
     await fillValidForm(user)
+    expect(screen.getByRole('textbox', { name: 'Importe' })).toHaveValue('140.000')
 
     await submit(form)
     await waitFor(() =>
       expect(mocks.createMembershipAction).toHaveBeenCalledTimes(1),
     )
+    expect(mocks.createMembershipAction.mock.calls[0]?.[0]).toMatchObject({
+      plan_name: 'Mensual',
+      amount_paid: 140_000,
+    })
 
     // Reintento de red: la intención es la misma, la clave no cambia.
     fireEvent.submit(form)
@@ -127,7 +132,7 @@ describe('RegisterPaymentForm', () => {
       await screen.findByText('El importe no es válido.'),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('spinbutton', { name: /Importe/ }),
+      screen.getByRole('textbox', { name: /Importe/ }),
     ).toHaveAttribute('aria-invalid', 'true')
     expect(
       screen.queryByRole('button', { name: 'Generar nueva clave y reintentar' }),
@@ -150,9 +155,43 @@ describe('RegisterPaymentForm', () => {
 
     await user.click(screen.getByRole('combobox', { name: 'Atleta' }))
     await user.click(await screen.findByRole('option', { name: /Camila Ruiz/ }))
+    await user.click(screen.getByRole('combobox', { name: 'Plan' }))
+    await user.click(await screen.findByRole('option', { name: 'Mensual' }))
     fireEvent.submit(form)
 
     expect(await screen.findAllByText('Seleccioná una fecha.')).toHaveLength(2)
+    expect(mocks.createMembershipAction).not.toHaveBeenCalled()
+  })
+
+  it('actualiza el importe al cambiar el plan', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    const planSelect = screen.getByRole('combobox', { name: 'Plan' })
+    const amountInput = screen.getByRole('textbox', { name: 'Importe' })
+    const plans = [
+      ['Mensual', '140.000'],
+      ['Quincenal', '70.000'],
+      ['Semanal', '45.000'],
+      ['Por día', '20.000'],
+    ]
+
+    for (const [plan, amount] of plans) {
+      await user.click(planSelect)
+      await user.click(await screen.findByRole('option', { name: plan }))
+      expect(amountInput).toHaveValue(amount)
+    }
+  })
+
+  it('no envía el formulario sin un plan seleccionado', async () => {
+    const user = userEvent.setup()
+    const { form } = renderForm()
+    await user.click(screen.getByRole('combobox', { name: 'Atleta' }))
+    await user.click(await screen.findByRole('option', { name: /Camila Ruiz/ }))
+
+    fireEvent.submit(form)
+
+    expect(await screen.findByText('Seleccioná un plan.')).toBeInTheDocument()
     expect(mocks.createMembershipAction).not.toHaveBeenCalled()
   })
 })

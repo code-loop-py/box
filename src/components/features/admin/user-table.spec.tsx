@@ -102,8 +102,13 @@ describe('UserTable', () => {
   it('muestra Editar y Eliminar habilitados para otra fila', () => {
     render(<UserTable users={[user]} meta={meta()} query={{}} currentUserId="otro" />)
 
-    expect(screen.getByRole('button', { name: 'Editar' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeEnabled()
+    const editButton = screen.getByRole('button', { name: 'Editar' })
+    const deleteButton = screen.getByRole('button', { name: 'Eliminar' })
+
+    expect(editButton).toBeEnabled()
+    expect(editButton).toHaveClass('h-9', 'px-3', 'py-2', 'text-sm', 'bg-brand-soft')
+    expect(deleteButton).toBeEnabled()
+    expect(deleteButton).toHaveClass('h-9', 'px-3', 'py-2', 'text-sm', 'bg-[#fff1ee]', 'text-[#b42318]')
     expect(screen.getByRole('columnheader', { name: 'Acciones' })).toBeInTheDocument()
   })
 

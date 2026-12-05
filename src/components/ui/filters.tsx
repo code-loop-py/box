@@ -250,7 +250,7 @@ export function FilterDate({
   name,
   label,
   defaultValue = '',
-  placeholder = 'Seleccionar Fecha',
+  placeholder = 'Seleccionar fecha',
   className,
 }: {
   name: string

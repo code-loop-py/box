@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { deleteUserAction } from '@/actions/admin'
 import { ConfirmDialog } from '@/components/features/admin/confirm-dialog'
+import { Button } from '@/components/ui/button'
 import type { UserItem } from '@/types/api'
 
 export function DeleteUserButton({ user, isSelf }: { user: UserItem; isSelf: boolean }) {
@@ -12,13 +13,14 @@ export function DeleteUserButton({ user, isSelf }: { user: UserItem; isSelf: boo
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <button
+      <Button
         type="button"
+        variant="destructive"
         onClick={() => setOpen(true)}
-        className="rounded-lg border border-red-300 px-3 py-1.5 text-xs text-red-700"
+        className="h-9 rounded-lg px-3 py-2 text-sm font-normal"
       >
         Eliminar
-      </button>
+      </Button>
       <ConfirmDialog
         open={open}
         title="Eliminar usuario"
