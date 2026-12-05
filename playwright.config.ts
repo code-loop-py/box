@@ -7,6 +7,9 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 5_000 },
   fullyParallel: false,
+  // Los specs comparten la misma base y el registro público está limitado a
+  // 3/min por IP: en paralelo se pisan entre sí (429 y membresías cruzadas).
+  workers: 1,
   retries: 0,
   reporter: 'list',
   globalSetup: './tests/e2e/global-setup.ts',
