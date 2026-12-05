@@ -7,6 +7,7 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { Modal } from '@/components/ui/modal'
 import { SelectField } from '@/components/ui/select-field'
 import { newIdempotencyKey } from '@/lib/admin-view'
+import { MEMBERSHIP_PLANS } from '@/lib/constants'
 import type { PaymentMethod } from '@/types/api'
 
 const PAYMENT_METHOD_OPTIONS = [
@@ -30,15 +31,23 @@ export function RegisterPaymentForm({
   const [error, setError] = useState<{ message: string; code?: string } | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [userId, setUserId] = useState('')
+  const [planName, setPlanName] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('TRANSFER')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const selectedPlan = MEMBERSHIP_PLANS.find((plan) => plan.name === planName)
+  const amountLabel = selectedPlan
+    ? new Intl.NumberFormat('es-PY', { maximumFractionDigits: 0 }).format(selectedPlan.amount)
+    : ''
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    if (!userId) {
-      setFields({ user_id: 'Seleccioná un atleta.' })
+    if (!userId || !selectedPlan) {
+      setFields({
+        ...(!userId ? { user_id: 'Seleccioná un atleta.' } : {}),
+        ...(!selectedPlan ? { plan_name: 'Seleccioná un plan.' } : {}),
+      })
       return
     }
     if (!startDate || !endDate) {
@@ -55,8 +64,8 @@ export function RegisterPaymentForm({
     const result = await createMembershipAction(
       {
         user_id: String(form.get('user_id') ?? ''),
-        plan_name: String(form.get('plan_name') ?? ''),
-        amount_paid: Number(form.get('amount_paid') ?? 0),
+        plan_name: selectedPlan.name,
+        amount_paid: selectedPlan.amount,
         start_date: String(form.get('start_date') ?? ''),
         end_date: String(form.get('end_date') ?? ''),
         payment_method: method,
@@ -93,17 +102,32 @@ export function RegisterPaymentForm({
           required
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Plan" name="plan_name" error={fields.plan_name} required placeholder="Mensual" />
-          <Input
-            label="Importe"
-            name="amount_paid"
-            type="number"
-            step="0.01"
-            min="0.01"
-            max="1000000"
-            error={fields.amount_paid}
+          <SelectField
+            label="Plan"
+            name="plan_name"
+            value={planName}
+            onValueChange={(next) => {
+              setPlanName(next)
+              setFields((current) => ({ ...current, plan_name: '', amount_paid: '' }))
+            }}
+            options={MEMBERSHIP_PLANS.map((plan) => ({
+              value: plan.name,
+              label: plan.name,
+            }))}
+            placeholder="Seleccionar plan"
+            error={fields.plan_name}
             required
           />
+          <div>
+            <Input
+              label="Importe"
+              type="text"
+              value={amountLabel}
+              readOnly
+              error={fields.amount_paid}
+            />
+            <input type="hidden" name="amount_paid" value={selectedPlan?.amount ?? ''} />
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium">
@@ -192,7 +216,7 @@ function Input({
       {label}
       <input
         aria-invalid={Boolean(error)}
-        className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-zinc-400"
+        className="mt-2 w-full rounded-lg border bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-zinc-400 read-only:bg-zinc-50"
         {...props}
       />
       {error && <span className="mt-1 block text-xs text-red-700">{error}</span>}

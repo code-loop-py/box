@@ -9,17 +9,13 @@ import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 
-const currentYear = new Date().getFullYear()
-const calendarStart = new Date(currentYear - 100, 0, 1)
-const calendarEnd = new Date(currentYear + 100, 11, 31)
-
 export function DatePicker({
   name,
   label,
   value,
   defaultValue = '',
   onValueChange,
-  placeholder = 'Seleccionar Fecha',
+  placeholder = 'Seleccionar fecha',
   required,
   disabled,
   disabledDays,
@@ -88,18 +84,14 @@ export function DatePicker({
           align="start"
           sideOffset={8}
           collisionPadding={8}
-          className="p-0"
+          className="border-0 p-0 shadow-none"
         >
           <Calendar
+            className="rounded-lg border"
             mode="single"
             selected={selectedDate}
             onSelect={selectDate}
             defaultMonth={selectedDate}
-            startMonth={calendarStart}
-            endMonth={calendarEnd}
-            captionLayout="dropdown"
-            navLayout="after"
-            classNames={{ caption_label: 'sr-only' }}
             disabled={disabledDays}
             locale={es}
             labels={{
@@ -109,8 +101,6 @@ export function DatePicker({
                 })}${modifiers.selected ? ', seleccionado' : ''}`,
               labelPrevious: () => 'Mes anterior',
               labelNext: () => 'Mes siguiente',
-              labelMonthDropdown: () => 'Elegir el mes',
-              labelYearDropdown: () => 'Elegir el año',
               labelNav: () => 'Navegación del calendario',
             }}
             aria-label={`Elegir ${label.toLocaleLowerCase()}`}
