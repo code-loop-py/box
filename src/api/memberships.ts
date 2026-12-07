@@ -42,8 +42,7 @@ export async function getMemberships(
 
 export type CreateMembershipPayload = {
   user_id: string
-  plan_name: string
-  amount_paid: number
+  plan_id: string
   start_date: string
   end_date: string
   payment_method: PaymentMethod

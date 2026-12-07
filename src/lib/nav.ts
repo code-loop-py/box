@@ -47,6 +47,12 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['ADMIN'],
   },
   {
+    label: 'Planes',
+    href: '/admin/plans',
+    section: 'admin',
+    roles: ['ADMIN'],
+  },
+  {
     label: 'Administración',
     href: '/admin',
     section: 'admin',
@@ -59,6 +65,7 @@ export function getNavItems(role: Role): NavItem[] {
 }
 
 const TITLE_RULES: Array<{ prefix: string; title: string }> = [
+  { prefix: '/admin/plans', title: 'Planes y promociones' },
   { prefix: '/admin/memberships', title: 'Membresías y pagos' },
   { prefix: '/admin/schedule', title: 'Agenda de turnos' },
   { prefix: '/admin/users', title: 'Usuarios' },

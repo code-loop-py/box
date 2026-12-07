@@ -19,6 +19,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | `Agenda turnos` | `/admin/schedule` | F7 |
 | `Usuarios` | `/admin/users` | F7 |
 | `Membresías y pagos` | `/admin/memberships` | F7 (subvista ADMIN, vínculo con F4) |
+| `Planes` | `/admin/plans` | F8 |
 | `Administración` | `/admin` | F7 (hub de accesos) |
 
 ### 1.1 Gestión de usuarios
@@ -92,7 +93,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 |----|-------|
 | RN-FE-ADM-01 | Las rutas `/admin/**` exigen sesión y rol `ADMIN`. El layout verifica el rol antes de renderizar el contenido; ante `403` se muestra acceso restringido sin redirigir a `/login`. |
 | RN-FE-ADM-02 | `Panel general` enlaza a `/` y lo resuelve F3. F7 no vuelve a implementar métricas, saludos ni cards del dashboard. |
-| RN-FE-ADM-03 | El menú lateral de cinco ítems lo aporta F2. F7 solo agrega una navegación secundaria dentro de `/admin` para las subvistas; no renderiza un sidebar alternativo. |
+| RN-FE-ADM-03 | El menú lateral de seis ítems lo aporta F2. F7 solo agrega una navegación secundaria dentro de `/admin` para sus subvistas; no renderiza un sidebar alternativo. Planes se especifica por separado en F8. |
 | RN-FE-ADM-04 | Toda lectura autenticada usa el cliente HTTP único con `cache: 'no-store'`. Ningún componente llama a `fetch` directo contra la API. |
 | RN-FE-ADM-05 | La tabla de usuarios es paginada en servidor y pide `is_active=true`: `page` ≥ 1, `limit` 1–100, `q` 1–100, `sort` ∈ `created_at`/`full_name`/`email` y `order` ∈ `asc`/`desc`. El total de páginas sale de `meta.total_pages`; nunca de `data.length`. |
 | RN-FE-ADM-06 | Las métricas de usuarios se obtienen con `GET /users?limit=1&is_active=true` más tres consultas con `role=ATHLETE`, `role=COACH` y `role=ADMIN`, usando `meta.total` de cada una. Sólo se cuentan usuarios activos. `COACH` se etiqueta «Entrenadores». |
@@ -112,7 +113,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | RN-FE-ADM-17 | Las iniciales de participantes se derivan de `full_name` con un helper; las secuencias `NA`, `CR`, `MS`, `JN` y los nombres del OCR son ejemplos recortados y no se emparejan de forma rígida. La waitlist se ordena por `position ASC` y esa posición nunca se cachea. |
 | RN-FE-ADM-18 | Cancelar una reserva ajena requiere confirmación y llama a `DELETE /bookings/:booking_id`. Si `promoted: true`, se muestra `role="status"`: «Se promovió a la siguiente persona de la lista de espera» y se refresca el roster. |
 | RN-FE-ADM-19 | Editar un turno usa `PATCH /wods/:id`; cancelarlo usa `DELETE /wods/:id` con confirmación y muestra `cancelled_bookings`. No se ofrecen acciones sobre turnos iniciados: se respeta `WOD_ALREADY_STARTED`. |
-| RN-FE-ADM-20 | La subvista de membresías usa `GET /memberships` (ADMIN) y `POST /memberships`. F7 envía siempre una `Idempotency-Key` estable por intención, aunque el backend la acepta como opcional; no se espera un 400 por omitirla. No modifica `/memberships` de F4, que sigue consumiendo `/memberships/me`. |
+| RN-FE-ADM-20 | La subvista de membresías usa `GET /memberships` (ADMIN) y `POST /memberships`. El alta envía `plan_id`; el nombre e importe los resuelve el backend desde el catálogo activo de F8. F7 envía siempre una `Idempotency-Key` estable por intención, aunque el backend la acepta como opcional. No modifica `/memberships/me` de F4. |
 | RN-FE-ADM-21 | El cambio de estado usa `PATCH /memberships/:id/status` solo con `ACTIVE`, `FROZEN` o `CANCELLED`. No existe acción para `EXPIRED`: ese estado lo asigna el job del backend. Una transición inválida muestra `MEMBERSHIP_INVALID_TRANSITION`. |
 | RN-FE-ADM-22 | Las cuatro métricas de membresías se derivan del mismo conjunto filtrado que la tabla: «Membresías vigentes» cuenta `ACTIVE`, «Membresías vencidas» cuenta `EXPIRED`, «Pagos registrados» usa el total del filtro y «Total cobrado» suma `amount_paid` de todas las filas. No hay valores fijos ni etiqueta «Pendiente de confirmación». |
 | RN-FE-ADM-23 | `GET /memberships` filtra por `from`/`to` sobre `end_date`, no sobre fecha de pago. Para que el total cobrado coincida con la tabla, la UI recorre todas las páginas del filtro con `limit=100`; nunca suma sólo la página visible. |
@@ -120,7 +121,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | RN-FE-ADM-25 | Tablas con scroll horizontal en móvil y tarjetas apiladas < 768 px. Diálogos con `role="dialog"`, `aria-modal`, foco inicial y cierre con `Escape`; enlace activo con `aria-current="page"`. |
 | RN-FE-ADM-26 | Todo datetime viaja en UTC con `Z` y se presenta con `Intl.DateTimeFormat('es-PY', { timeZone: 'America/Asuncion' })`. Se reutilizan los helpers de F6 en vez de copiarlos. |
 | RN-FE-ADM-27 | Las etiquetas de rol son `ATHLETE → Atleta`, `COACH → Entrenador`, `ADMIN → Administrador`. Los badges incluyen texto, no solo color. |
-| RN-FE-ADM-28 | Un `amount_paid` inválido se mapea desde **400 `VALIDATION_ERROR`** con `error.details[].field === 'amount_paid'`. `MEMBERSHIP_INVALID_AMOUNT` (422) se maneja solo por robustez: el DTO del backend valida antes y ese 422 no llega por HTTP. |
+| RN-FE-ADM-28 | El formulario de pago no acepta `amount_paid` del usuario; muestra `final_price` del plan activo y el backend vuelve a resolver el plan al registrar. `MEMBERSHIP_INVALID_AMOUNT` (422) se muestra como error general defensivo. |
 | RN-FE-ADM-29 | La paginación considera `meta.total_pages === 0` como lista vacía y deshabilita «siguiente» cuando `page >= meta.total_pages`; nunca asume un mínimo de una página. |
 | RN-FE-ADM-30 | `to` en `GET /wods` es exclusivo. La agenda lunes → viernes envía el sábado `00:00` de `America/Asuncion` como `to`; un rango > 31 días se trata como 400 `VALIDATION_ERROR` con `details[].field === 'to'` y `rule === 'range'`. |
 | RN-FE-ADM-31 | `POST /users/register` usa `@OptionalAuth()`: F7 no adjunta un token expirado en esa llamada. Si la sesión del administrador no es válida, se renueva antes de dar de alta o se muestra el error de sesión, sin reintentar con el token vencido. |
@@ -181,6 +182,7 @@ type AdminRosterView = {
 type AdminMembershipView = {
   membership_id: string
   user_id: string
+  plan_id: string | null
   plan_name: string
   amount_paid: number
   start_date: string // YYYY-MM-DD
@@ -213,7 +215,7 @@ Derivados:
 Escenario: ADMIN ve el menú sin duplicar el panel general
   Dado un usuario ADMIN autenticado
   Cuando abre /admin
-  Entonces ve "Panel general", "Agenda turnos", "Usuarios", "Membresías y pagos" y "Administración"
+  Entonces ve "Panel general", "Agenda turnos", "Usuarios", "Membresías y pagos", "Planes" y "Administración"
   Y "Panel general" lleva a /
   Y no se renderiza una segunda versión del dashboard de F3
 
@@ -301,6 +303,7 @@ Escenario: Usuario sin rol ADMIN
 | Agenda | `GET /wods`, `GET /users?is_active=true`, `POST /wods`, `PATCH /wods/:id`, `DELETE /wods/:id` | `box-core/specs/wods/api.md` y `users/api.md` |
 | Detalle y espera | `GET /wods/:id`, `GET /wods/:id/bookings`, `DELETE /bookings/:id` | `box-core/specs/wods/api.md` y `bookings/api.md` |
 | Membresías ADMIN | `GET /memberships`, `POST /memberships`, `PATCH /memberships/:id/status` | `box-core/specs/memberships/api.md` |
+| Planes y promociones | `GET/POST/PATCH/DELETE /plans` | `box-core/specs/plans/api.md` (F8) |
 
 Todos los endpoints salvo `POST /users/register` usan JWT Bearer. En F7 el registro también se llama con token ADMIN para poder enviar `role`, con la salvedad de RN-FE-ADM-31 (token expirado → 401). El envelope es `success` / `data` / `meta`, `meta` solo aparece en listados y `total_pages` puede ser `0`; los errores exponen `error.code` y `request_id`; ver `api.md`.
 
@@ -354,5 +357,6 @@ Restricciones:
 - Flujo de reserva de atletas: pertenece a F6.
 - Edición de usuarios, baja lógica de usuarios y cambio de contraseña (el backend no expone esos endpoints).
 - Reportes, exportaciones, gráficos y conciliación de cobros.
+- Administración del catálogo de planes: pertenece a F8.
 - Notificaciones efectivas, check-in, NOSHOW y reservas recurrentes.
 - Definición de la sala o de la taxonomía de «Tipos» sin confirmación del contrato/diseño.
