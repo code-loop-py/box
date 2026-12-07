@@ -8,6 +8,7 @@ const LINKS = [
   { href: '/admin/users', label: 'Usuarios' },
   { href: '/admin/schedule', label: 'Agenda turnos' },
   { href: '/admin/memberships', label: 'Membresías y pagos' },
+  { href: '/admin/plans', label: 'Planes' },
 ]
 
 export function AdminSubnav() {

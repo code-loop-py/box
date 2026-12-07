@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegisterPaymentForm } from './register-payment-form'
+import type { Plan, PlanDuration } from '@/types/api'
 
 const mocks = vi.hoisted(() => ({
   createMembershipAction: vi.fn(),
@@ -24,6 +25,30 @@ const users = [
   },
 ]
 
+const plans: Plan[] = [
+  ['p-monthly', 'Mensual', 'MONTHLY', 140_000, 30],
+  ['p-biweekly', 'Quincenal', 'BIWEEKLY', 70_000, 15],
+  ['p-weekly', 'Semanal', 'WEEKLY', 45_000, 7],
+  ['p-daily', 'Por día', 'DAILY', 20_000, 1],
+].map(([plan_id, name, duration, amount, duration_days]) => ({
+  plan_id: String(plan_id),
+  name: String(name),
+  benefits: null,
+  duration: String(duration) as PlanDuration,
+  duration_days: Number(duration_days),
+  base_price: Number(amount),
+  promotion_name: null,
+  discount_percentage: null,
+  promotion_valid_until: null,
+  promotion_active: false,
+  discount_amount: 0,
+  final_price: Number(amount),
+  is_active: true,
+  membership_count: 0,
+  created_at: '',
+  updated_at: '',
+}))
+
 afterEach(cleanup)
 
 beforeEach(() => {
@@ -38,7 +63,7 @@ afterEach(() => {
 })
 
 function renderForm(onClose = vi.fn()) {
-  render(<RegisterPaymentForm open onClose={onClose} users={users} />)
+  render(<RegisterPaymentForm open onClose={onClose} users={users} plans={plans} />)
   return { onClose, form: document.querySelector('form') as HTMLFormElement }
 }
 
@@ -46,10 +71,10 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('combobox', { name: 'Atleta' }))
   await user.click(await screen.findByRole('option', { name: /Camila Ruiz/ }))
   await user.click(screen.getByRole('combobox', { name: 'Plan' }))
-  await user.click(await screen.findByRole('option', { name: 'Mensual' }))
-  await user.click(screen.getByRole('button', { name: 'Desde' }))
+  await user.click(await screen.findByRole('option', { name: /Mensual/ }))
+  await user.click(screen.getByRole('button', { name: /^Desde:/ }))
   await user.click(screen.getByRole('button', { name: /Hoy,/ }))
-  await user.click(screen.getByRole('button', { name: 'Hasta' }))
+  await user.click(screen.getByRole('button', { name: /^Hasta:/ }))
   await user.click(screen.getByRole('button', { name: /Hoy,/ }))
 }
 
@@ -76,16 +101,17 @@ describe('RegisterPaymentForm', () => {
 
     const { form, onClose } = renderForm()
     await fillValidForm(user)
-    expect(screen.getByRole('textbox', { name: 'Importe' })).toHaveValue('140.000')
+    expect(screen.getByRole('textbox', { name: 'Importe a cobrar' })).toHaveValue('$140.000')
 
     await submit(form)
     await waitFor(() =>
       expect(mocks.createMembershipAction).toHaveBeenCalledTimes(1),
     )
     expect(mocks.createMembershipAction.mock.calls[0]?.[0]).toMatchObject({
-      plan_name: 'Mensual',
-      amount_paid: 140_000,
+      plan_id: 'p-monthly',
     })
+    expect(mocks.createMembershipAction.mock.calls[0]?.[0]).not.toHaveProperty('amount_paid')
+    expect(mocks.createMembershipAction.mock.calls[0]?.[0]).not.toHaveProperty('plan_name')
 
     // Reintento de red: la intención es la misma, la clave no cambia.
     fireEvent.submit(form)
@@ -121,7 +147,7 @@ describe('RegisterPaymentForm', () => {
       ok: false,
       code: 'VALIDATION_ERROR',
       message: 'La clave de idempotencia ya se usó con otros datos.',
-      fields: { amount_paid: 'El importe no es válido.' },
+      fields: { plan_id: 'Seleccioná un plan válido.' },
     })
 
     const { form } = renderForm()
@@ -129,10 +155,10 @@ describe('RegisterPaymentForm', () => {
     fireEvent.submit(form)
 
     expect(
-      await screen.findByText('El importe no es válido.'),
+      await screen.findByText('Seleccioná un plan válido.'),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('textbox', { name: /Importe/ }),
+      screen.getByRole('combobox', { name: 'Plan' }),
     ).toHaveAttribute('aria-invalid', 'true')
     expect(
       screen.queryByRole('button', { name: 'Generar nueva clave y reintentar' }),
@@ -156,7 +182,7 @@ describe('RegisterPaymentForm', () => {
     await user.click(screen.getByRole('combobox', { name: 'Atleta' }))
     await user.click(await screen.findByRole('option', { name: /Camila Ruiz/ }))
     await user.click(screen.getByRole('combobox', { name: 'Plan' }))
-    await user.click(await screen.findByRole('option', { name: 'Mensual' }))
+    await user.click(await screen.findByRole('option', { name: /Mensual/ }))
     fireEvent.submit(form)
 
     expect(await screen.findAllByText('Seleccioná una fecha.')).toHaveLength(2)
@@ -168,17 +194,17 @@ describe('RegisterPaymentForm', () => {
     renderForm()
 
     const planSelect = screen.getByRole('combobox', { name: 'Plan' })
-    const amountInput = screen.getByRole('textbox', { name: 'Importe' })
+    const amountInput = screen.getByRole('textbox', { name: 'Importe a cobrar' })
     const plans = [
-      ['Mensual', '140.000'],
-      ['Quincenal', '70.000'],
-      ['Semanal', '45.000'],
-      ['Por día', '20.000'],
+      ['Mensual', '$140.000'],
+      ['Quincenal', '$70.000'],
+      ['Semanal', '$45.000'],
+      ['Por día', '$20.000'],
     ]
 
     for (const [plan, amount] of plans) {
       await user.click(planSelect)
-      await user.click(await screen.findByRole('option', { name: plan }))
+      await user.click(await screen.findByRole('option', { name: new RegExp(plan) }))
       expect(amountInput).toHaveValue(amount)
     }
   })
@@ -191,7 +217,7 @@ describe('RegisterPaymentForm', () => {
 
     fireEvent.submit(form)
 
-    expect(await screen.findByText('Seleccioná un plan.')).toBeInTheDocument()
+    expect(await screen.findByText('Seleccioná un plan activo.')).toBeInTheDocument()
     expect(mocks.createMembershipAction).not.toHaveBeenCalled()
   })
 })

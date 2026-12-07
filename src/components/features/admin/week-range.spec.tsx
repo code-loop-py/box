@@ -46,7 +46,9 @@ describe('WeekRange', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Elegir fecha para la agenda' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Elegir fecha para la agenda:/ }),
+    )
     fireEvent.click(screen.getByRole('button', { name: 'martes, 8 de diciembre de 2026' }))
 
     expect(onDateChange).toHaveBeenCalledWith('2026-12-08')

@@ -3,13 +3,18 @@ import { cancelWod, createWod, updateWod } from '@/api/admin-wods'
 import { deleteUser, registerUser, updateUser } from '@/api/admin-users'
 import { cancelBooking as removeBooking } from '@/api/admin-bookings'
 import {
+  createPlan,
+  deletePlan,
+  updatePlan,
+} from '@/api/admin-plans'
+import {
   createMembership,
   updateMembershipStatus,
 } from '@/api/admin-memberships'
 import { getClientToken } from '@/lib/client-session'
 import { actionFailure, getErrorMessage } from '@/lib/errors'
 import { notifyDataChange } from '@/lib/refresh-bus'
-import type { ActionResult } from '@/types/api'
+import type { ActionResult, CreatePlanPayload, UpdatePlanPayload } from '@/types/api'
 
 type MembershipStatusValue = 'ACTIVE' | 'FROZEN' | 'CANCELLED'
 
@@ -44,8 +49,7 @@ type UpdateWodInput = Partial<Omit<CreateWodInput, 'coach_id'>> & {
 
 type CreateMembershipInput = {
   user_id: string
-  plan_name: string
-  amount_paid: number
+  plan_id: string
   start_date: string
   end_date: string
   payment_method: 'CASH' | 'TRANSFER' | 'CREDIT_CARD'
@@ -128,6 +132,18 @@ export async function createMembershipAction(
   idempotencyKey: string,
 ) {
   return run((token) => createMembership(token, input, idempotencyKey))
+}
+
+export async function createPlanAction(input: CreatePlanPayload) {
+  return run((token) => createPlan(token, input), () => 'Plan creado correctamente.')
+}
+
+export async function updatePlanAction(planId: string, input: UpdatePlanPayload) {
+  return run((token) => updatePlan(token, planId, input), () => 'Plan actualizado correctamente.')
+}
+
+export async function deletePlanAction(planId: string) {
+  return run((token) => deletePlan(token, planId), () => 'Plan eliminado correctamente.')
 }
 
 export async function updateMembershipStatusAction(
