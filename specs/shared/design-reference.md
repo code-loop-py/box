@@ -22,7 +22,6 @@
 | `Captura de pantalla 2026-11-17 153526.png` | Membresías y pagos mensuales (vista ADMIN, «Registrar pago») | F7 / F4 |
 | `Captura de pantalla 2026-11-17 153533.png` | Atleta · Explorar y reservar clases — «Hola, Lucía. Elegí tu próximo turno.» | F6 |
 | `Captura de pantalla 2026-11-17 153540.png` | Atleta · Mis reservas — «Tu entrenamiento, organizado.» | F5 |
-| `../../references/Captura de pantalla 2026-12-05 153802.png` | Planes y promociones: catálogo, duración, precio final, promoción y edición | F8 |
 
 ---
 
@@ -64,12 +63,6 @@
 - Métricas `130`, `18`, `130`, `$6.240.000`; rótulos recuperados por OCR: «Membresías vigentes», «Membresías vencidas», «Pagos de octubre», «Total cobrado ARS». La implementación usa «Pagos registrados» y «Total cobrado» para que coincidan con el filtro actual de la tabla.
 - Acción «Registrar pago»
 
-### Planes y promociones — ADMIN (F8)
-- «Planes y promociones» y «Definí qué ofrecés, cuánto cuesta y qué beneficios incluye cada plan.»
-- Catálogo con búsqueda, filtro de estado, duración, precio final, promoción y acciones.
-- El panel de edición de la referencia inspira los campos de los modales de alta/edición; el flujo de alta usa el modal estándar del sistema.
-- Un plan con membresías se desactiva en lugar de eliminarse; los cambios no modifican pagos ya registrados.
-
 ### Explorar y reservar clases (F6)
 - «Atleta · Explorar y reservar clases»
 - «Hola, Lucía. Elegí tu próximo turno.»
@@ -88,9 +81,9 @@
 
 ## 3. Observaciones de estructura
 
-- La marca **BOX** aparece arriba a la izquierda en las 8 capturas.
+- La marca **BOX** aparece arriba a la izquierda en las 7 capturas.
 - En pantallas de atleta el encabezado combina **chip de rol + título de sección**: `Atleta · Explorar y reservar clases`, `Atleta · Mis reservas`.
-- En pantallas admin el menú lateral incluye: **Panel general, Agenda turnos, Usuarios, Membresías y pagos, Planes, Administración**.
+- En pantallas admin el menú lateral incluye: **Panel general, Agenda turnos, Usuarios, Membresías y pagos, Administración**.
 - El saludo «Hola, Lucía…» pertenece a la pantalla de explorar clases (F6), no a un dashboard separado.
 - No hay una pantalla de login entre las capturas; F1 se deriva del contrato del backend.
 

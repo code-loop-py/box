@@ -53,8 +53,8 @@ tests/e2e/admin.spec.ts
 
 - [x] `app/(app)/admin/layout.tsx` llama a `requireUser()` y verifica `role === 'ADMIN'`; si no, renderiza «Acceso restringido» sin lanzar las consultas de las subvistas.
 - [x] `app/(app)/admin/page.tsx` es el hub «Administración» con accesos a Usuarios, Agenda turnos y Membresías y pagos; no renderiza el dashboard de F3.
-- [x] `AdminSubnav` muestra solo la navegación secundaria dentro de `/admin`; el menú lateral de seis ítems lo aporta F2/F8 y `Panel general` enlaza a `/`.
-- [x] Verificar que la navegación global expone los seis ítems ADMIN, incluido Planes de F8.
+- [x] `AdminSubnav` muestra solo la navegación secundaria dentro de `/admin`; el menú lateral de cinco ítems lo aporta F2 y `Panel general` enlaza a `/`.
+- [x] Verificar que F2 ya expone los cinco ítems del menú ADMIN; si no, registrar la dependencia como bloqueante sin editar F2 desde esta feature.
 - [x] `loading.tsx` con skeletons de métricas y tabla; `error.tsx` con `request_id` y botón «Reintentar» (`retry()`, no `reset()`).
 - [x] Envolver la lectura de sesión y cada bloque con `cache: 'no-store'` en `<Suspense>` propio; con `cacheComponents: true`, leer cookies fuera de un boundary rompe el build.
 
@@ -95,7 +95,7 @@ tests/e2e/admin.spec.ts
 - [x] `AdminMembershipMetrics` muestra «Membresías vigentes», «Membresías vencidas», «Pagos registrados» y «Total cobrado» calculados desde el mismo conjunto filtrado que la tabla; `listAllMemberships()` recorre todas las páginas con `limit=100` para que la suma no quede limitada a la página visible.
 - [x] `AdminMembershipTable` aplica filtros `user_id`, `status`, `from`, `to`, `sort`, `order` y paginación con `meta`, sin sumar páginas parciales.
 - [x] `RegisterPaymentForm` genera una `Idempotency-Key` al abrirse, la reutiliza en reintentos y gestiona `IDEMPOTENCY_CONFLICT` y `MEMBERSHIP_INVALID_PERIOD`. La clave es opcional en el backend: la ausencia no produce 400.
-- [x] El importe de pago se presenta desde el plan vigente; no se acepta un importe editable. Mantener `MEMBERSHIP_INVALID_AMOUNT` (422) como manejo defensivo.
+- [x] Mapear `amount_paid` inválido desde 400 `VALIDATION_ERROR` con `details[].field === 'amount_paid'`; mantener `MEMBERSHIP_INVALID_AMOUNT` (422) solo como manejo defensivo.
 - [x] El selector de estado ofrece solo `ACTIVE`, `FROZEN` y `CANCELLED` según las transiciones válidas; no aparece acción para `EXPIRED`.
 - [x] Reutilizar el formateo de moneda y el badge de estado de F4 sin editar los archivos de F4: ambos viven en `src/lib/membership-display.ts` y `src/components/ui/membership-status-badge.tsx`.
 
@@ -124,9 +124,9 @@ tests/e2e/admin.spec.ts
 - [x] `getStatusLabel` y las transiciones: `ACTIVE → FROZEN` permitida, `CANCELLED → ACTIVE` rechazada.
 - [x] `ApiError` expone `code`, `status` y `request_id`; la UI no decide por el texto de `message`.
 - [x] `getWeekRange` devuelve `to` en sábado `00:00`, nunca en viernes `00:00`.
-- [x] El importe mostrado no es editable y se resuelve en servidor desde el plan seleccionado.
+- [x] Importe inválido se mapea desde 400 `VALIDATION_ERROR` con `details[].field === 'amount_paid'`.
 - [x] Paginación deshabilita «siguiente» cuando `meta.total_pages === 0`.
-- [x] E2E: ADMIN ve los seis ítems del menú y `Panel general` lleva a `/` sin duplicar F3.
+- [x] E2E: ADMIN ve los cinco ítems del menú y `Panel general` lleva a `/` sin duplicar F3.
 - [x] E2E: `/admin/users` muestra métricas, filas, «Hoy, 09:12» y paginación «siguiente».
 - [x] E2E: alta con `role=COACH`, error `USER_EMAIL_TAKEN` y sin login automático.
 - [x] E2E: agenda con rango semanal, «Tipo: todos» y creación de turno válida/inválida.
@@ -139,7 +139,7 @@ tests/e2e/admin.spec.ts
 
 ## 4. Definition of Done
 
-- [x] Copy exacto de las cuatro pantallas y de los seis ítems del menú.
+- [x] Copy exacto de las cuatro pantallas y de los cinco ítems del menú.
 - [x] Panel general delegado a F3; subvista de membresías conectada con F4 sin modificarla.
 - [x] Solo ADMIN accede a `/admin/**`; errores `403` tratados como acceso restringido.
 - [x] Lecturas autenticadas con `cache: 'no-store'` y cliente HTTP único.
@@ -167,7 +167,7 @@ tests/e2e/admin.spec.ts
 | Posición de waitlist desactualizada | `no-store` + `router.refresh()` tras cada cancelación |
 | Doble envío de `Registrar pago` | `Idempotency-Key` estable por intención y botón deshabilitado |
 | El backend ignora la `Idempotency-Key` | Es opcional: deduplicar en el cliente y no asumir 400 por omitirla |
-| El precio de plan cambia entre consulta y registro | Mostrar precio informativo y volver a resolver precio/estado de plan en el backend |
+| Importe inválido devuelve `VALIDATION_ERROR` en vez de `MEMBERSHIP_INVALID_AMOUNT` | Leer `details[].field === 'amount_paid'`; mantener el 422 solo por robustez |
 | `to` exclusivo en `/wods` excluye el viernes | Enviar sábado `00:00` como `to` en la agenda semanal |
 | `meta.total_pages === 0` rompe la paginación | Deshabilitar «siguiente» con `page >= total_pages` o `total_pages === 0` |
 | Token expirado en `POST /users/register` (`@OptionalAuth`) | No adjuntar la cookie de sesión vencida; renovar antes de dar de alta |

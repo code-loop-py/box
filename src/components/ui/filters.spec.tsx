@@ -98,9 +98,8 @@ describe('FilterDate', () => {
       </Filters>,
     )
 
-    const trigger = screen.getByRole('button', { name: /^Desde:/ })
+    const trigger = screen.getByRole('button', { name: 'Desde' })
     expect(trigger).toHaveTextContent('1 ene 2026')
-    expect(trigger).toHaveAccessibleName('Desde: 1 ene 2026')
 
     fireEvent.click(trigger)
     fireEvent.click(screen.getByRole('button', { name: 'viernes, 2 de enero de 2026' }))
@@ -117,15 +116,11 @@ describe('FilterDate', () => {
       </Filters>,
     )
 
-    const trigger = screen.getByRole('button', { name: /^Desde:/ })
-    expect(trigger).toHaveTextContent('Fecha desde')
-    expect(trigger).toHaveAccessibleName('Desde: Fecha desde')
+    expect(screen.getByRole('button', { name: 'Desde' })).toHaveTextContent('Fecha desde')
   })
 
-  it('permite navegar hacia meses anteriores y posteriores entre años', () => {
+  it('permite elegir meses y años anteriores y posteriores', () => {
     const currentYear = new Date().getFullYear()
-    const dateLabel = (year: number, month: number, day: number) =>
-      format(new Date(year, month, day), 'PPPP', { locale: es })
     render(
       <Filters>
         <FilterDate
@@ -136,26 +131,22 @@ describe('FilterDate', () => {
       </Filters>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /^Desde:/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Desde' }))
 
+    const monthSelect = screen.getByRole('combobox', { name: 'Elegir el mes' })
+    const yearSelect = screen.getByRole('combobox', { name: 'Elegir el año' })
     const previousMonth = screen.getByRole('button', { name: 'Mes anterior' })
     const nextMonth = screen.getByRole('button', { name: 'Mes siguiente' })
     expect(previousMonth.closest('nav')).toBe(nextMonth.closest('nav'))
 
-    fireEvent.click(previousMonth)
-    expect(
-      screen.getByRole('button', { name: dateLabel(currentYear - 1, 11, 1) }),
-    ).toBeInTheDocument()
+    fireEvent.change(monthSelect, { target: { value: '1' } })
+    expect(monthSelect).toHaveValue('1')
 
-    fireEvent.click(nextMonth)
-    expect(
-      screen.getByRole('button', { name: dateLabel(currentYear, 0, 1) }),
-    ).toBeInTheDocument()
+    fireEvent.change(yearSelect, { target: { value: String(currentYear - 1) } })
+    expect(yearSelect).toHaveValue(String(currentYear - 1))
 
-    fireEvent.click(nextMonth)
-    expect(
-      screen.getByRole('button', { name: dateLabel(currentYear, 1, 1) }),
-    ).toBeInTheDocument()
+    fireEvent.change(yearSelect, { target: { value: String(currentYear + 1) } })
+    expect(yearSelect).toHaveValue(String(currentYear + 1))
   })
 
   it('aplica el rango en una sola navegación después de completar ambas fechas', () => {
@@ -172,11 +163,11 @@ describe('FilterDate', () => {
       </Filters>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /^Fecha desde:/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fecha desde' }))
     fireEvent.click(screen.getByRole('button', { name: dayLabel(2) }))
     expect(mocks.replace).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: /^Fecha hasta:/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fecha hasta' }))
     fireEvent.click(screen.getByRole('button', { name: dayLabel(8) }))
 
     expect(mocks.replace).toHaveBeenCalledTimes(1)

@@ -1,7 +1,6 @@
 export type Role = 'ATHLETE' | 'COACH' | 'ADMIN'
 export type MembershipStatus = 'ACTIVE' | 'EXPIRED' | 'FROZEN' | 'CANCELLED'
 export type PaymentMethod = 'CASH' | 'TRANSFER' | 'CREDIT_CARD'
-export type PlanDuration = 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY'
 
 export interface Meta {
   page: number
@@ -101,7 +100,6 @@ export interface WodRoster {
 export interface Membership {
   membership_id: string
   user_id: string
-  plan_id: string | null
   plan_name: string
   amount_paid: number
   start_date: string
@@ -111,39 +109,6 @@ export interface Membership {
   notes: string | null
   created_by: string | null
   created_at: string
-}
-
-export interface Plan {
-  plan_id: string
-  name: string
-  benefits: string | null
-  duration: PlanDuration
-  duration_days: number
-  base_price: number
-  promotion_name: string | null
-  discount_percentage: number | null
-  promotion_valid_until: string | null
-  promotion_active: boolean
-  discount_amount: number
-  final_price: number
-  is_active: boolean
-  membership_count: number
-  created_at: string
-  updated_at: string
-}
-
-export type CreatePlanPayload = {
-  name: string
-  benefits?: string | null
-  duration: PlanDuration
-  base_price: number
-  promotion_name?: string | null
-  discount_percentage?: number | null
-  promotion_valid_until?: string | null
-}
-
-export type UpdatePlanPayload = Partial<CreatePlanPayload> & {
-  is_active?: boolean
 }
 
 export interface BookingWod {

@@ -18,7 +18,8 @@ export type ListMembershipsParams = {
 
 export type CreateMembershipPayload = {
   user_id: string
-  plan_id: string
+  plan_name: string
+  amount_paid: number
   start_date: string
   end_date: string
   payment_method: PaymentMethod

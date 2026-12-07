@@ -7,8 +7,8 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { Modal } from '@/components/ui/modal'
 import { SelectField } from '@/components/ui/select-field'
 import { newIdempotencyKey } from '@/lib/admin-view'
-import { formatCurrency } from '@/lib/membership-display'
-import type { PaymentMethod, Plan } from '@/types/api'
+import { MEMBERSHIP_PLANS } from '@/lib/constants'
+import type { PaymentMethod } from '@/types/api'
 
 const PAYMENT_METHOD_OPTIONS = [
   { value: 'CASH', label: 'Efectivo' },
@@ -20,12 +20,10 @@ export function RegisterPaymentForm({
   open,
   onClose,
   users,
-  plans,
 }: {
   open: boolean
   onClose: () => void
   users: Array<{ user_id: string; full_name: string; email: string }>
-  plans: Plan[]
 }) {
   const router = useRouter()
   const [key, setKey] = useState(() => newIdempotencyKey())
@@ -33,12 +31,14 @@ export function RegisterPaymentForm({
   const [error, setError] = useState<{ message: string; code?: string } | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [userId, setUserId] = useState('')
-  const [planId, setPlanId] = useState('')
+  const [planName, setPlanName] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('TRANSFER')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
-  const selectedPlan = plans.find((plan) => plan.plan_id === planId)
-  const amountLabel = selectedPlan ? formatCurrency(selectedPlan.final_price) : ''
+  const selectedPlan = MEMBERSHIP_PLANS.find((plan) => plan.name === planName)
+  const amountLabel = selectedPlan
+    ? new Intl.NumberFormat('es-PY', { maximumFractionDigits: 0 }).format(selectedPlan.amount)
+    : ''
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,7 +46,7 @@ export function RegisterPaymentForm({
     if (!userId || !selectedPlan) {
       setFields({
         ...(!userId ? { user_id: 'Seleccioná un atleta.' } : {}),
-        ...(!selectedPlan ? { plan_id: 'Seleccioná un plan activo.' } : {}),
+        ...(!selectedPlan ? { plan_name: 'Seleccioná un plan.' } : {}),
       })
       return
     }
@@ -64,7 +64,8 @@ export function RegisterPaymentForm({
     const result = await createMembershipAction(
       {
         user_id: String(form.get('user_id') ?? ''),
-        plan_id: String(form.get('plan_id') ?? ''),
+        plan_name: selectedPlan.name,
+        amount_paid: selectedPlan.amount,
         start_date: String(form.get('start_date') ?? ''),
         end_date: String(form.get('end_date') ?? ''),
         payment_method: method,
@@ -76,11 +77,7 @@ export function RegisterPaymentForm({
     setPending(false)
     if (!result.ok) {
       setError({ message: result.message ?? 'No se pudo registrar el pago.', code: result.code })
-      const nextFields = { ...(result.fields ?? {}) }
-      if (result.code === 'PLAN_INACTIVE' || result.code === 'PLAN_NOT_FOUND') {
-        nextFields.plan_id = result.message ?? 'Actualizá el plan seleccionado.'
-      }
-      setFields(nextFields)
+      setFields(result.fields ?? {})
       return
     }
     setKey(newIdempotencyKey())
@@ -104,41 +101,32 @@ export function RegisterPaymentForm({
           error={fields.user_id}
           required
         />
-        {plans.length === 0 && (
-          <p role="status" className="text-sm text-amber-800">
-            No hay planes activos. Configurá un plan antes de registrar pagos.
-          </p>
-        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
             label="Plan"
-            name="plan_id"
-            value={planId}
+            name="plan_name"
+            value={planName}
             onValueChange={(next) => {
-              setPlanId(next)
-              setFields((current) => ({ ...current, plan_id: '' }))
+              setPlanName(next)
+              setFields((current) => ({ ...current, plan_name: '', amount_paid: '' }))
             }}
-            options={plans.map((plan) => ({
-              value: plan.plan_id,
-              label: `${plan.name} · ${formatCurrency(plan.final_price)}`,
+            options={MEMBERSHIP_PLANS.map((plan) => ({
+              value: plan.name,
+              label: plan.name,
             }))}
             placeholder="Seleccionar plan"
-            error={fields.plan_id}
+            error={fields.plan_name}
             required
           />
           <div>
             <Input
-              label="Importe a cobrar"
+              label="Importe"
               type="text"
               value={amountLabel}
-              placeholder="Se calcula según el plan"
               readOnly
+              error={fields.amount_paid}
             />
-            {selectedPlan?.promotion_active && (
-              <p className="mt-1 text-xs text-muted">
-                Promoción {selectedPlan.promotion_name}: precio base {formatCurrency(selectedPlan.base_price)}
-              </p>
-            )}
+            <input type="hidden" name="amount_paid" value={selectedPlan?.amount ?? ''} />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

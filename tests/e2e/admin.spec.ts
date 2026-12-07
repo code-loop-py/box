@@ -50,16 +50,10 @@ type RosterDto = {
 }
 type MembershipDto = {
   membership_id: string
-  plan_id: string | null
   plan_name: string
   amount_paid: number
   user_id: string
   status: string
-}
-type PlanDto = {
-  plan_id: string
-  name: string
-  is_active: boolean
 }
 type Person = { user_id: string; email: string; full_name: string }
 
@@ -223,21 +217,13 @@ async function ensureUser(email: string, fullName: string): Promise<Person> {
 }
 
 async function ensureMembership(userId: string, planName: string, today: string) {
-  const plan = await call<{ plan_id: string }>(admin, '/plans', {
-    method: 'POST',
-    data: {
-      name: planName,
-      duration: 'MONTHLY',
-      base_price: 150000,
-    },
-  })
-  expect(plan.status, JSON.stringify(plan.body)).toBe(201)
   const created = await call(admin, '/memberships', {
     method: 'POST',
     headers: { 'Idempotency-Key': randomUUID() },
     data: {
       user_id: userId,
-      plan_id: plan.body.data?.plan_id,
+      plan_name: planName,
+      amount_paid: 150000,
       start_date: today,
       end_date: addDays(today, 30),
       payment_method: 'CASH',
@@ -245,32 +231,6 @@ async function ensureMembership(userId: string, planName: string, today: string)
   })
   expect(created.status, JSON.stringify(created.body)).toBe(201)
   return created.body.data as MembershipDto
-}
-
-async function ensureActivePlan(name: string, duration: string, base_price: number) {
-  const result = await call<PlanDto[]>(
-    admin,
-    `/plans?q=${encodeURIComponent(name)}&limit=100`,
-  )
-  expect(result.status, JSON.stringify(result.body)).toBe(200)
-  const plan = result.body.data?.find((item) => item.name === name)
-
-  if (!plan) {
-    const created = await call<PlanDto>(admin, '/plans', {
-      method: 'POST',
-      data: { name, duration, base_price },
-    })
-    expect(created.status, JSON.stringify(created.body)).toBe(201)
-    return
-  }
-
-  if (!plan.is_active) {
-    const activated = await call<PlanDto>(admin, `/plans/${plan.plan_id}`, {
-      method: 'PATCH',
-      data: { is_active: true },
-    })
-    expect(activated.status, JSON.stringify(activated.body)).toBe(200)
-  }
 }
 
 async function createWod(title: string, date: string, capacity: number): Promise<WodDto> {
@@ -360,7 +320,7 @@ async function submitNewUser(page: Page, dialog: Locator) {
  * dependemos de los textos localizados de los días.
  */
 async function selectDate(page: Page, scope: Locator, label: string, iso: string) {
-  await scope.getByRole('button', { name: label }).click()
+  await scope.getByRole('button', { name: label, exact: true }).click()
   const [year, month] = iso.split('-').map(Number)
   const today = new Date()
   const monthOffset =
@@ -477,7 +437,7 @@ test.describe('F7 · Administración', () => {
     await publicApi?.dispose()
   })
 
-  test('ADMIN ve los seis ítems y «Panel general» lleva a / sin duplicar F3', async ({ page }) => {
+  test('ADMIN ve los cinco ítems y «Panel general» lleva a / sin duplicar F3', async ({ page }) => {
     await page.goto('/admin')
 
     const sidebar = page.getByRole('navigation', { name: 'Navegación principal' })
@@ -486,7 +446,6 @@ test.describe('F7 · Administración', () => {
       'Agenda turnos',
       'Usuarios',
       'Membresías y pagos',
-      'Planes',
       'Administración',
     ]) {
       await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible()
@@ -694,7 +653,6 @@ test.describe('F7 · Administración', () => {
   test('membresías ADMIN: métricas dinámicas, registro de pago y transición inválida', async ({
     page,
   }) => {
-    await ensureActivePlan('Por día', 'DAILY', 20_000)
     await page.goto('/admin/memberships')
 
     await expect(
@@ -716,7 +674,7 @@ test.describe('F7 · Administración', () => {
     await page.getByRole('option', { name: seeded.detail.athlete1.full_name }).click()
     await dialog.getByRole('combobox', { name: 'Plan' }).click()
     await page.getByRole('option', { name: planName }).click()
-    await expect(dialog.getByLabel('Importe a cobrar')).toHaveValue('$20.000')
+    await expect(dialog.getByLabel('Importe')).toHaveValue('20.000')
     await selectDate(page, dialog, 'Desde', seeded.today)
     await selectDate(page, dialog, 'Hasta', addDays(seeded.today, 30))
     await dialog.getByRole('button', { name: 'Registrar pago' }).click()
@@ -756,49 +714,6 @@ test.describe('F7 · Administración', () => {
     )
     expect(rejected.status).toBe(409)
     expect(rejected.body.error?.code).toBe('MEMBERSHIP_INVALID_TRANSITION')
-  })
-
-  test('F8 · Planes: alta, edición, activación y eliminación desde el catálogo', async ({
-    page,
-  }) => {
-    const planName = `${PREFIX} CRUD`
-    await page.goto('/admin/plans')
-    await expect(page.getByRole('heading', { name: 'Planes y promociones' })).toBeVisible()
-    await expectNoAaViolations(page, 'tabla de planes', 'table')
-
-    await page.getByRole('button', { name: '+ Nuevo plan' }).click()
-    const createDialog = page.getByRole('dialog', { name: 'Nuevo plan' })
-    await expectNoAaViolations(page, 'modal de nuevo plan', '[role="dialog"]')
-    await createDialog.getByLabel('Nombre del plan').fill(planName)
-    await createDialog.getByLabel('Beneficios').fill('Acceso a clases')
-    await createDialog.getByRole('combobox', { name: 'Duración' }).click()
-    await page.getByRole('option', { name: /Semanal/ }).click()
-    await createDialog.getByLabel('Precio base').fill('30000')
-    await expect(createDialog.locator('strong')).toHaveText('$30.000')
-    await createDialog.getByRole('button', { name: 'Crear plan' }).click()
-    await expect(createDialog).toHaveCount(0)
-
-    await page.getByRole('searchbox', { name: 'Buscar planes' }).fill(planName)
-    const row = page.getByRole('row').filter({ hasText: planName })
-    await expect(row).toContainText('Semanal')
-    await expect(row).toContainText('$30.000')
-
-    await row.getByRole('button', { name: 'Editar' }).click()
-    const editDialog = page.getByRole('dialog', { name: 'Editar plan' })
-    await editDialog.getByLabel('Precio base').fill('32000')
-    await editDialog.getByRole('button', { name: 'Guardar cambios' }).click()
-    await expect(editDialog).toHaveCount(0)
-    await expect(row).toContainText('$32.000')
-
-    await row.getByRole('button', { name: 'Desactivar' }).click()
-    await expect(row).toContainText('Inactivo')
-    await row.getByRole('button', { name: 'Activar' }).click()
-    await expect(row).toContainText('Activo')
-
-    await row.getByRole('button', { name: 'Eliminar' }).click()
-    const deleteDialog = page.getByRole('dialog', { name: 'Eliminar plan' })
-    await deleteDialog.getByRole('button', { name: 'Eliminar' }).click()
-    await expect(row).toHaveCount(0)
   })
 
   test('ATHLETE no ve el menú ADMIN, /admin/users está bloqueado y un 401 va a /login', async ({

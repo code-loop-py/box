@@ -42,9 +42,6 @@ export function DatePicker({
   const currentValue = value ?? internalValue
   const parsedDate = currentValue ? parseISO(currentValue) : undefined
   const selectedDate = parsedDate && isValid(parsedDate) ? parsedDate : undefined
-  const visibleValue = selectedDate
-    ? format(selectedDate, 'd MMM yyyy', { locale: es })
-    : placeholder
 
   function selectDate(date: Date | undefined) {
     const nextValue = date ? format(date, 'yyyy-MM-dd') : ''
@@ -59,7 +56,7 @@ export function DatePicker({
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label={`${label}: ${visibleValue}`}
+            aria-label={label}
             aria-describedby={error ? errorId : undefined}
             data-required={required || undefined}
             data-invalid={Boolean(error) || undefined}
@@ -76,7 +73,9 @@ export function DatePicker({
               title={selectedDate ? format(selectedDate, 'PPP', { locale: es }) : undefined}
               className={cn('min-w-0 flex-1 truncate', !selectedDate && 'text-muted')}
             >
-              {visibleValue}
+              {selectedDate
+                ? format(selectedDate, 'd MMM yyyy', { locale: es })
+                : placeholder}
             </span>
             <CalendarDaysIcon aria-hidden="true" className="size-4 shrink-0 opacity-60" />
           </button>

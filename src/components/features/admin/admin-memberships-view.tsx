@@ -2,7 +2,6 @@
 
 import { useSearchParams } from 'next/navigation'
 import { ApiError } from '@/api/client'
-import { listAllPlans } from '@/api/admin-plans'
 import { getUserById, listUsers } from '@/api/admin-users'
 import { listAllMemberships, type ListMembershipsParams } from '@/api/admin-memberships'
 import { AdminMembershipMetrics } from '@/components/features/admin/admin-membership-metrics'
@@ -15,7 +14,7 @@ import { EmptyState, ErrorPanel } from '@/components/ui/state-panels'
 import { useApiData } from '@/hooks/use-api-data'
 import { getMembershipMetrics } from '@/lib/admin-view'
 import { getErrorMessage } from '@/lib/errors'
-import type { Membership, MembershipStatus, Meta, Plan } from '@/types/api'
+import type { Membership, MembershipStatus, Meta } from '@/types/api'
 
 type MembershipSort = NonNullable<ListMembershipsParams['sort']>
 type MembershipOrder = NonNullable<ListMembershipsParams['order']>
@@ -25,7 +24,6 @@ type MembershipsData = {
   memberships: Membership[]
   meta: Meta
   users: Awaited<ReturnType<typeof listUsers>>
-  plans: Plan[]
   userNames: Record<string, string>
 }
 
@@ -77,10 +75,9 @@ async function loadMemberships(
   params: Omit<ListMembershipsParams, 'page' | 'limit'>,
 ): Promise<LoadResult> {
   try {
-    const [all, users, plans] = await Promise.all([
+    const [all, users] = await Promise.all([
       listAllMemberships(token, params),
       listUsers(token, { limit: 100 }),
-      listAllPlans(token, true),
     ])
     const total = all.meta?.total ?? all.memberships.length
     const start = (page - 1) * PAGE_SIZE
@@ -98,7 +95,6 @@ async function loadMemberships(
           total_pages: Math.ceil(total / PAGE_SIZE),
         },
         users,
-        plans,
         userNames,
       },
     }
@@ -161,7 +157,7 @@ export function AdminMembershipsView() {
     )
   }
 
-  const { allMemberships, memberships, meta, users, plans, userNames } = state.data.data
+  const { allMemberships, memberships, meta, users, userNames } = state.data.data
   const metrics = getMembershipMetrics(allMemberships, meta.total)
   const userFilterOptions = [
     ...(user_id && !users.users.some((user) => user.user_id === user_id)
@@ -183,7 +179,6 @@ export function AdminMembershipsView() {
         subtitle="Vigencias claras. Cuentas al día."
         actions={
           <RegisterPaymentTrigger
-            plans={plans}
             users={users.users.map((user) => ({
               user_id: user.user_id,
               full_name: user.full_name,

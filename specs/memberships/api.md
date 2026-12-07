@@ -24,7 +24,6 @@ type MembershipListResponse = {
   success: true
   data: Array<{
     membership_id: string
-    plan_id: string | null
     user_id: string
     plan_name: string
     amount_paid: number
@@ -75,7 +74,8 @@ No se muestran `user_id`, `created_by`, `notes` ni fechas técnicas `created_at`
 ```ts
 type CreateMembershipRequest = {
   user_id: string          // UUID
-  plan_id: string          // UUID de un plan activo
+  plan_name: string        // 2–100
+  amount_paid: number      // > 0, ≤ 2 decimales
   start_date: string       // YYYY-MM-DD
   end_date: string         // YYYY-MM-DD, ≥ start_date
   payment_method: 'CASH' | 'TRANSFER' | 'CREDIT_CARD'
@@ -83,15 +83,12 @@ type CreateMembershipRequest = {
 }
 ```
 
-`plan_name` y `amount_paid` son snapshots definidos por el backend a partir del plan activo y la promoción vigente; el cliente no los envía ni puede alterarlos. Ver [`../plans/api.md`](../plans/api.md).
-
 | HTTP | `code` | Acción en UI |
 |------|--------|--------------|
 | 400 | `VALIDATION_ERROR` | Errores por `field` en el formulario |
 | 403 | `AUTH_FORBIDDEN` | Redirect fuera de la vista admin |
-| 404 | `USER_NOT_FOUND` / `PLAN_NOT_FOUND` | Error en el selector correspondiente |
+| 404 | `USER_NOT_FOUND` | Error en el selector de atleta |
 | 409 | `IDEMPOTENCY_CONFLICT` | Regenerar key y pedir confirmación |
-| 409 | `PLAN_INACTIVE` | Actualizar el catálogo y volver a seleccionar un plan activo |
 | 422 | `MEMBERSHIP_INVALID_PERIOD` / `MEMBERSHIP_INVALID_AMOUNT` | Error de formulario |
 | 429 | `RATE_LIMITED` | Mostrar `Retry-After` |
 

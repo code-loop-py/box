@@ -20,7 +20,6 @@ afterEach(cleanup)
 const membership: Membership = {
   membership_id: 'm-1',
   user_id: '12345678-aaaa-bbbb-cccc-123456789012',
-  plan_id: null,
   plan_name: 'Mensual',
   amount_paid: 150000,
   start_date: '2026-12-01',

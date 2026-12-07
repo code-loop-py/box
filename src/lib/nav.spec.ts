@@ -13,7 +13,7 @@ describe('nav', () => {
     ])
   })
 
-  it('ADMIN ve los seis enlaces admin en sus destinos canónicos', () => {
+  it('ADMIN ve los cinco enlaces admin en sus destinos canónicos', () => {
     const items = getNavItems('ADMIN')
 
     expect(labels(items)).toEqual(
@@ -22,11 +22,10 @@ describe('nav', () => {
         { label: 'Agenda turnos', href: '/admin/schedule' },
         { label: 'Usuarios', href: '/admin/users' },
         { label: 'Membresías y pagos', href: '/admin/memberships' },
-        { label: 'Planes', href: '/admin/plans' },
         { label: 'Administración', href: '/admin' },
       ]),
     )
-    expect(items.filter((item) => item.section === 'admin')).toHaveLength(6)
+    expect(items.filter((item) => item.section === 'admin')).toHaveLength(5)
   })
 
   it('compone el título del encabezado según la ruta sin decidir su contenido', () => {
@@ -39,7 +38,6 @@ describe('nav', () => {
       ['/admin/schedule', 'Agenda de turnos'],
       ['/admin/users', 'Usuarios'],
       ['/admin/memberships', 'Membresías y pagos'],
-      ['/admin/plans', 'Planes y promociones'],
       ['/ruta-desconocida', 'Espacio de trabajo'],
     ]
 

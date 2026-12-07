@@ -4,7 +4,7 @@
 **Carpeta de implementación:** `app/(app)/layout.tsx`, `src/components/layout/`
 **Requisitos:** RF-FE-03
 **Depende de:** F1 (sesión y `GET /users/me`)
-**Habilita:** F3–F8
+**Habilita:** F3–F7
 
 ---
 
@@ -12,9 +12,9 @@
 
 | Elemento del diseño | Implementación |
 |---------------------|----------------|
-| Marca **BOX** | Logo/texto fijo en sidebar y header móvil (presente en las 8 capturas) |
+| Marca **BOX** | Logo/texto fijo en sidebar y header móvil (presente en las 7 capturas) |
 | Chip de rol + título | Encabezado compuesto: `Atleta · Explorar y reservar clases`, `Atleta · Mis reservas` |
-| Navegación lateral | Secciones del box según entorno: atleta (Explorar clases, Mis reservas) / admin (Panel general, Agenda turnos, Usuarios, Membresías y pagos, Planes, Administración) |
+| Navegación lateral | Secciones del box según entorno: atleta (Explorar clases, Mis reservas) / admin (Panel general, Agenda turnos, Usuarios, Membresías y pagos, Administración) |
 | Menú de usuario | Perfil (solo visual en v1) y «Cerrar sesión» |
 | Chip «Libre mensual» | Dato de membresía del atleta, inyectado por F4 en las cabeceras de F5/F6 |
 
@@ -28,7 +28,7 @@
 |-------|--------------------|
 | `ATHLETE` | Explorar clases, Mis reservas |
 | `COACH` | Ídem (sin enlaces ADMIN en v1; alcance a confirmar) |
-| `ADMIN` | Explorar clases, Mis reservas + Panel general, Agenda turnos, Usuarios, Membresías y pagos, Planes, Administración |
+| `ADMIN` | Explorar clases, Mis reservas + Panel general, Agenda turnos, Usuarios, Membresías y pagos, Administración |
 
 El backend es la autoridad: filtrar enlaces es UX; los guards de rol viven en los layouts y en cada endpoint.
 
@@ -50,7 +50,7 @@ El backend es la autoridad: filtrar enlaces es UX; los guards de rol viven en lo
 | RN-FE-SHELL-10 | El main tiene `id="main-content"` y existe un skip link al inicio. |
 | RN-FE-SHELL-11 | El shell no decide el contenido de `/`: la página `app/(app)/page.tsx` (F3) muestra el panel para ADMIN y redirige a los demás roles. |
 | RN-FE-SHELL-12 | El chip «Libre mensual» se pasa como prop serializable desde F4; si no hay membresía, se oculta sin romper el header. |
-| RN-FE-SHELL-13 | Los destinos del menú son canónicos: Panel general → `/` (F3), Agenda turnos → `/admin/schedule`, Usuarios → `/admin/users`, Membresías y pagos → `/admin/memberships`, Planes → `/admin/plans` (F8), Administración → `/admin` (F7). El shell no crea rutas propias. |
+| RN-FE-SHELL-13 | Los destinos del menú son canónicos: Panel general → `/` (F3), Agenda turnos → `/admin/schedule`, Usuarios → `/admin/users`, Membresías y pagos → `/admin/memberships`, Administración → `/admin` (F7). El shell no crea rutas propias. |
 
 ---
 
@@ -70,7 +70,7 @@ El backend es la autoridad: filtrar enlaces es UX; los guards de rol viven en lo
 Vista ADMIN (mismo sidebar, otro conjunto de enlaces):
 
 ```
-Panel general · Agenda turnos · Usuarios · Membresías y pagos · Planes · Administración
+Panel general · Agenda turnos · Usuarios · Membresías y pagos · Administración
 ```
 
 ---
@@ -88,7 +88,7 @@ Escenario: Shell de atleta autenticado
 Escenario: Shell de administrador
   Dado un usuario ADMIN
   Cuando carga /admin
-  Entonces ve los enlaces "Panel general", "Agenda turnos", "Usuarios", "Membresías y pagos", "Planes" y "Administración"
+  Entonces ve los enlaces "Panel general", "Agenda turnos", "Usuarios", "Membresías y pagos" y "Administración"
 
 Escenario: Navegación activa
   Dado el usuario en /bookings

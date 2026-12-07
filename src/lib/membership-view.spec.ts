@@ -17,7 +17,6 @@ function makeMembership(overrides: Partial<Membership> = {}): Membership {
   return {
     membership_id: '11111111-1111-4111-8111-111111111111',
     user_id: '22222222-2222-4222-8222-222222222222',
-    plan_id: null,
     plan_name: 'Libre mensual',
     amount_paid: 6240000,
     start_date: '2026-11-01',
