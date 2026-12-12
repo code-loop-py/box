@@ -20,7 +20,7 @@ El diseño muestra la membresía de dos formas:
 | ADMIN | `130`, `18`, `130`, `$6.240.000` | Métricas de la vista; rótulos no legibles por OCR → hipótesis |
 | ADMIN | `Registrar pago` | Acción que abre el formulario de alta de membresía |
 
-**No incluye:** cobros online, facturación, reembolsos, pasarela de pago, planes con créditos ni edición de planes.
+**No incluye:** cobros online, facturación, reembolsos, pasarela de pago ni planes con créditos. La administración del catálogo pertenece a F8.
 
 ---
 
@@ -29,7 +29,7 @@ El diseño muestra la membresía de dos formas:
 | Actor | Puede ver / hacer |
 |-------|-------------------|
 | `ATHLETE` / `COACH` | Sus propias membresías (`/memberships/me`) y el chip «Libre mensual» |
-| `ADMIN` | Además, listado general, registro de pagos y cambio de estado (vista compartida con F7) |
+| `ADMIN` | Además, listado general, registro de pagos y cambio de estado (vista compartida con F7); selecciona planes activos gestionados por F8 |
 
 ---
 
@@ -56,6 +56,7 @@ El diseño muestra la membresía de dos formas:
 ```ts
 type MembershipView = {
   membership_id: string
+  plan_id: string | null
   plan_name: string
   amount_paid: number
   start_date: string       // YYYY-MM-DD
