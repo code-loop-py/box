@@ -136,7 +136,7 @@ test.describe('Shell de aplicación (F2)', () => {
     }
   })
 
-  test('ADMIN ve los cinco enlaces y Panel general abre F3 en /', async ({ page }) => {
+  test('ADMIN ve los seis enlaces y Panel general abre F3 en /', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/admin')
 
@@ -146,6 +146,7 @@ test.describe('Shell de aplicación (F2)', () => {
       { label: 'Agenda turnos', href: '/admin/schedule' },
       { label: 'Usuarios', href: '/admin/users' },
       { label: 'Membresías y pagos', href: '/admin/memberships' },
+      { label: 'Planes', href: '/admin/plans' },
       { label: 'Administración', href: '/admin' },
     ]
     for (const { label, href } of adminLinks) {

@@ -1,6 +1,6 @@
 # Especificaciones de Frontend — BOX
 
-> **Fuente visual:** las 7 capturas de [`Rererences/`](./Rererences/), inventariadas en [`shared/design-reference.md`](./shared/design-reference.md). Incluyen 3 pantallas de atleta y 4 de administración. Los tokens visuales y algunas etiquetas de métricas quedan pendientes de confirmación: ver [Pendiente de confirmación](#9-pendiente-de-confirmación).
+> **Fuente visual:** las 8 capturas inventariadas en [`shared/design-reference.md`](./shared/design-reference.md). Incluyen 3 pantallas de atleta y 5 de administración. Los tokens visuales y algunas etiquetas de métricas quedan pendientes de confirmación: ver [Pendiente de confirmación](#9-pendiente-de-confirmación).
 >
 > **Fuente técnica:** `../box-core/specs/` (API NestJS ya implementada) y la documentación local de Next.js 16 en `node_modules/next/dist/docs/`.
 
@@ -46,6 +46,7 @@ Convertir el diseño adjunto y los contratos de `box-core` en especificaciones e
 | F5 | Mis reservas | [`my-bookings/`](./my-bookings/) | «Atleta · Mis reservas», «Tu entrenamiento, organizado.», «¿Cancelar tu reserva?» | F1, F2 | Completo |
 | F6 | Explorar y reservar clases | [`classes/`](./classes/) | «Atleta · Explorar y reservar clases», «Hola, Lucía…», WOD, franjas | F1, F2, F4 | Completo |
 | F7 | Administración | [`admin/`](./admin/) | Usuarios, Agenda de turnos, Detalle de turno, Membresías (ADMIN) | F1, F2, F6 | Completo |
+| F8 | Planes y promociones | [`plans/`](./plans/) | Catálogo ADMIN, modal de alta/edición, promociones y precios para registrar pagos | F1, F2, F4, box-core `plans` | Completo |
 
 Cada feature contiene:
 
@@ -61,7 +62,7 @@ Documentación transversal:
 | Documento | Contenido |
 |-----------|-----------|
 | [`shared/conventions.md`](./shared/conventions.md) | Stack, rutas Next 16, envelope, errores, tokens visuales, i18n, accesibilidad y pruebas. |
-| [`shared/design-reference.md`](./shared/design-reference.md) | Inventario de las 7 capturas, copy por pantalla y observaciones de layout. |
+| [`shared/design-reference.md`](./shared/design-reference.md) | Inventario de las 8 capturas, copy por pantalla y observaciones de layout. |
 
 ### Rutas canónicas
 
@@ -78,6 +79,7 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 | `/admin/schedule` | Agenda de turnos | F7 | ADMIN |
 | `/admin/schedule/[wodId]` | Detalle de turno y lista de espera | F7 | ADMIN |
 | `/admin/memberships` | Membresías y pagos (ADMIN) | F7 | ADMIN |
+| `/admin/plans` | Planes y promociones | F8 | ADMIN |
 
 > «Panel general» es `/`, **no** `/admin`. La agenda es `/admin/schedule`, **no** `/admin/wods`. `/admin` es el hub de F7.
 
@@ -93,7 +95,7 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 | **3. Clases** | Agenda, franja horaria, tarjeta «Fuerza + metcon», reserva/waitlist | Fase 1–2 | Reserva con cupo y sin cupo visibles en UI |
 | **4. Mis reservas** | Listado, posición de waitlist, cancelación con confirmación | Fase 3 | Cancelar actualiza lista y refleja promoción |
 | **5. Panel general** | Dashboard administrativo con métricas de operación | Fase 1–4 | Panel general en `/` con contadores reales |
-| **6. Administración** | Usuarios, agenda de turnos, detalle de turno y registro de pagos | Fase 2–4 | ABM operativo según rol ADMIN |
+| **6. Administración** | Usuarios, agenda de turnos, detalle de turno, registro de pagos y catálogo de planes | Fase 2–4 | ABM ADMIN operativo, con precios de pago resueltos desde planes activos |
 | **7. Endurecimiento** | Accesibilidad, responsive, tests E2E, estados de error, performance | Fase 1–6 | Pipeline en verde y checklist visual completo |
 
 **Regla:** no avanzar de fase sin que la anterior tenga sus tareas `[x]` y sus pruebas en verde.
@@ -127,6 +129,7 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 | RF-FE-08 | Explorar turnos por día, mostrar «Hola, {nombre}…» y reservar con cupo o entrar en waitlist. | Must | F6 |
 | RF-FE-09 | Bloquear reserva y explicar por qué si no hay membresía vigente. | Must | F6 |
 | RF-FE-10 | Gestionar usuarios, turnos, membresías y pagos según rol ADMIN. | Should | F7 |
+| RF-FE-11 | Administrar planes/promociones y usar automáticamente el precio vigente al registrar pagos. | Must | F8 |
 
 > F7 desglosa RF-FE-10 en RF-FE-10 a RF-FE-13 como propuesta; el alta formal de esos IDs queda fuera de este cambio.
 

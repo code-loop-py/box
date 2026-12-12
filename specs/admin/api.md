@@ -67,6 +67,7 @@ Reglas del cliente:
 | `GET` | `/memberships` | ADMIN | Membresías ADMIN | Listado y filtros |
 | `POST` | `/memberships` | ADMIN | Membresías ADMIN | `Registrar pago` |
 | `PATCH` | `/memberships/:membership_id/status` | ADMIN | Membresías ADMIN | Congelar, reactivar o cancelar |
+| `GET/POST/PATCH/DELETE` | `/plans` y `/plans/:plan_id` | ADMIN | Planes (F8) | Contrato detallado en [`plans/api.md`](../plans/api.md) |
 
 > `GET /memberships/me` pertenece a F4. F7 no lo consume en la subvista administrativa.
 
@@ -394,6 +395,7 @@ type AdminMembershipsResponse = {
   data: Array<{
     membership_id: string
     user_id: string
+    plan_id: string | null
     plan_name: string
     amount_paid: number
     start_date: string // YYYY-MM-DD
@@ -417,8 +419,7 @@ Errores: `VALIDATION_ERROR` (400), `AUTH_*` (401), `AUTH_FORBIDDEN` (403).
 ```ts
 type CreateMembershipRequest = {
   user_id: string          // UUID
-  plan_name: string        // 2–100
-  amount_paid: number      // > 0, ≤ 1 000 000, ≤ 2 decimales
+  plan_id: string          // UUID de plan activo; nombre e importe se resuelven en backend
   start_date: string       // YYYY-MM-DD
   end_date: string         // ≥ start_date
   payment_method: 'CASH' | 'TRANSFER' | 'CREDIT_CARD'
@@ -440,17 +441,18 @@ La clave se genera al abrir el diálogo y se reutiliza en reintentos de red. Se 
 
 | HTTP | `code` | Acción en UI |
 |------|--------|--------------|
-| 400 | `VALIDATION_ERROR` | Errores por `details[].field`; si es `amount_paid`, corregir el importe |
+| 400 | `VALIDATION_ERROR` | Errores por `details[].field` en usuario, fechas o campos del formulario |
 | 401 | `AUTH_*` | Redirect `/login` |
 | 403 | `AUTH_FORBIDDEN` | Acceso restringido |
-| 404 | `USER_NOT_FOUND` | Marcar el selector de atleta |
+| 404 | `USER_NOT_FOUND` / `PLAN_NOT_FOUND` | Marcar el selector correspondiente |
 | 409 | `IDEMPOTENCY_CONFLICT` | Pedir confirmación y regenerar clave |
+| 409 | `PLAN_INACTIVE` | Actualizar el catálogo y volver a seleccionar un plan activo |
 | 422 | `MEMBERSHIP_INVALID_PERIOD` | Corregir rango de fechas |
 | 429 | `RATE_LIMITED` | Mostrar `Retry-After` |
 
-> `MEMBERSHIP_INVALID_AMOUNT` (422) existe en el catálogo del backend como defensa en profundidad, pero el DTO valida `amount_paid` antes (`> 0`, `≤ 1 000 000`, `≤ 2` decimales). Por HTTP llega **400 `VALIDATION_ERROR`** con `details[].field === 'amount_paid'`. El formulario debe manejar ambos códigos; el que realmente se verá es el 400.
+El importe se muestra desde `GET /plans` (`final_price`) y no es editable. El frontend no envía `plan_name` ni `amount_paid`: el backend verifica que el plan siga activo, aplica la promoción vigente y guarda los valores cobrados como snapshot.
 
-> El diseño muestra `$6.240.000`, pero el contrato limita cada registro a `1 000 000`. No se precarga ese valor en `amount_paid`.
+> Los pagos existentes conservan el nombre e importe de cuando fueron registrados, aunque luego cambie el plan.
 
 ### 6.3 `PATCH /memberships/:membership_id/status`
 
@@ -479,7 +481,7 @@ Errores: `VALIDATION_ERROR` (400), `AUTH_*` (401), `AUTH_FORBIDDEN` (403), `MEMB
 | Sin permisos | `AUTH_FORBIDDEN`, `USER_ROLE_NOT_ALLOWED` | «Acceso restringido»; no redirect a login |
 | No encontrado | `USER_NOT_FOUND`, `WOD_NOT_FOUND`, `BOOKING_NOT_FOUND`, `MEMBERSHIP_NOT_FOUND` | Quitar fila o cerrar detalle y refrescar |
 | Conflicto | `USER_EMAIL_TAKEN`, `BOOKING_ALREADY_CANCELLED`, `WOD_ALREADY_STARTED`, `WOD_CAPACITY_BELOW_BOOKINGS`, `MEMBERSHIP_INVALID_TRANSITION`, `IDEMPOTENCY_CONFLICT` | Acción específica por pantalla |
-| Validación / regla de negocio | `VALIDATION_ERROR` (incluye importe inválido y rango > 31 días), `WOD_INVALID_TIME_RANGE`, `WOD_START_IN_PAST`, `WOD_COACH_INVALID`, `MEMBERSHIP_INVALID_PERIOD` | Mensaje en el campo correspondiente; `MEMBERSHIP_INVALID_AMOUNT` se acepta por robustez pero no llega por HTTP |
+| Validación / regla de negocio | `VALIDATION_ERROR` (incluye rango > 31 días), `WOD_INVALID_TIME_RANGE`, `WOD_START_IN_PAST`, `WOD_COACH_INVALID`, `MEMBERSHIP_INVALID_PERIOD` | Mensaje en el campo correspondiente; `MEMBERSHIP_INVALID_AMOUNT` se maneja solo como defensa |
 | Límite | `RATE_LIMITED` | Deshabilitar acción y mostrar `Retry-After` |
 | Caída del servicio | `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE` | `role="alert"` con `request_id` y «Reintentar» |
 
