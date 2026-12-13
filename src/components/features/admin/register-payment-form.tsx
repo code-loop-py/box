@@ -1,12 +1,15 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { createMembershipAction } from '@/actions/admin'
+import { listUsers } from '@/api/admin-users'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Modal } from '@/components/ui/modal'
+import { AsyncSelectField } from '@/components/ui/async-select'
 import { SelectField } from '@/components/ui/select-field'
 import { newIdempotencyKey } from '@/lib/admin-view'
+import { getClientToken } from '@/lib/client-session'
 import { formatCurrency } from '@/lib/membership-display'
 import type { PaymentMethod, Plan } from '@/types/api'
 
@@ -16,6 +19,8 @@ const PAYMENT_METHOD_OPTIONS = [
   { value: 'CREDIT_CARD', label: 'Tarjeta de crédito' },
 ]
 
+type UserOption = { user_id: string; full_name: string; email: string }
+
 export function RegisterPaymentForm({
   open,
   onClose,
@@ -24,7 +29,7 @@ export function RegisterPaymentForm({
 }: {
   open: boolean
   onClose: () => void
-  users: Array<{ user_id: string; full_name: string; email: string }>
+  users?: UserOption[]
   plans: Plan[]
 }) {
   const router = useRouter()
@@ -33,12 +38,32 @@ export function RegisterPaymentForm({
   const [error, setError] = useState<{ message: string; code?: string } | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [userId, setUserId] = useState('')
+  const [userLabel, setUserLabel] = useState('')
   const [planId, setPlanId] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('TRANSFER')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const selectedPlan = plans.find((plan) => plan.plan_id === planId)
   const amountLabel = selectedPlan ? formatCurrency(selectedPlan.final_price) : ''
+
+  const staticUserOptions = users?.map((user) => ({
+    value: user.user_id,
+    label: `${user.full_name} — ${user.email}`,
+  }))
+
+  const loadUserOptions = useCallback(async (query: string) => {
+    const token = getClientToken()
+    if (!token) return []
+    const result = await listUsers(token, {
+      q: query || undefined,
+      limit: 20,
+      is_active: true,
+    })
+    return result.users.map((user) => ({
+      value: user.user_id,
+      label: `${user.full_name} — ${user.email}`,
+    }))
+  }, [])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -91,16 +116,20 @@ export function RegisterPaymentForm({
   return (
     <Modal open={open} title="Registrar pago" onClose={onClose}>
       <form className="space-y-4" onSubmit={handleSubmit}>
-        <SelectField
+        <AsyncSelectField
           label="Atleta"
           name="user_id"
           value={userId}
-          onValueChange={setUserId}
-          options={users.map((user) => ({
-            value: user.user_id,
-            label: `${user.full_name} · ${user.email}`,
-          }))}
+          onValueChange={(next) => {
+            setUserId(next)
+            if (!next) setUserLabel('')
+          }}
+          options={staticUserOptions}
+          loadOptions={staticUserOptions ? undefined : loadUserOptions}
+          selectedLabel={userLabel}
           placeholder="Seleccionar atleta"
+          searchPlaceholder="Buscar por nombre o email..."
+          emptyMessage="No se encontraron atletas."
           error={fields.user_id}
           required
         />

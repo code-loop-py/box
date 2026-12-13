@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { ApiError } from '@/api/client'
 import { listAllPlans } from '@/api/admin-plans'
@@ -9,11 +10,12 @@ import { AdminMembershipMetrics } from '@/components/features/admin/admin-member
 import { AdminMembershipsSkeleton } from '@/components/features/admin/admin-memberships-skeleton'
 import { AdminMembershipTable } from '@/components/features/admin/admin-membership-table'
 import { RegisterPaymentTrigger } from '@/components/features/admin/register-payment-trigger'
-import { FilterSelect, Filters } from '@/components/ui/filters'
+import { FilterAsyncSelect, FilterSelect, Filters } from '@/components/ui/filters'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, ErrorPanel } from '@/components/ui/state-panels'
 import { useApiData } from '@/hooks/use-api-data'
 import { getMembershipMetrics } from '@/lib/admin-view'
+import { getClientToken } from '@/lib/client-session'
 import { getErrorMessage } from '@/lib/errors'
 import type { Membership, MembershipStatus, Meta, Plan } from '@/types/api'
 
@@ -137,6 +139,21 @@ export function AdminMembershipsView() {
     order,
   ])
 
+  const loadUserOptions = useCallback(async (query: string) => {
+    const token = getClientToken()
+    if (!token) return []
+    const result = await listUsers(token, {
+      q: query || undefined,
+      limit: 20,
+      is_active: true,
+    })
+    return result.users.map((user) => ({
+      value: user.user_id,
+      label: user.full_name,
+      description: user.email,
+    }))
+  }, [])
+
   if (state.status === 'loading') {
     return <AdminMembershipsSkeleton />
   }
@@ -161,19 +178,9 @@ export function AdminMembershipsView() {
     )
   }
 
-  const { allMemberships, memberships, meta, users, plans, userNames } = state.data.data
+  const { allMemberships, memberships, meta, plans, userNames } = state.data.data
   const metrics = getMembershipMetrics(allMemberships, meta.total)
-  const userFilterOptions = [
-    ...(user_id && !users.users.some((user) => user.user_id === user_id)
-      ? [
-          {
-            value: user_id,
-            label: userNames[user_id] ?? `${user_id.slice(0, 8)}…`,
-          },
-        ]
-      : []),
-    ...users.users.map((user) => ({ value: user.user_id, label: user.full_name })),
-  ]
+  const selectedUserLabel = user_id ? userNames[user_id] : undefined
 
   return (
     <div>
@@ -181,28 +188,21 @@ export function AdminMembershipsView() {
         eyebrow="BOX · Membresías"
         title="Membresías y pagos mensuales"
         subtitle="Vigencias claras. Cuentas al día."
-        actions={
-          <RegisterPaymentTrigger
-            plans={plans}
-            users={users.users.map((user) => ({
-              user_id: user.user_id,
-              full_name: user.full_name,
-              email: user.email,
-            }))}
-          />
-        }
+        actions={<RegisterPaymentTrigger plans={plans} />}
       />
 
       <AdminMembershipMetrics {...metrics} />
 
       <Filters className="flex-nowrap overflow-x-auto pb-2">
-        <FilterSelect
+        <FilterAsyncSelect
           name="user_id"
           label="Atleta"
           value={user_id}
+          selectedLabel={selectedUserLabel}
+          loadOptions={loadUserOptions}
           placeholder="Todos los atletas"
-          allLabel="Todos los atletas"
-          options={userFilterOptions}
+          searchPlaceholder="Buscar atleta por nombre o email..."
+          emptyMessage="No se encontraron atletas."
           className="w-56"
         />
         <FilterSelect
