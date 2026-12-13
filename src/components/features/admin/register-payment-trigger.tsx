@@ -8,7 +8,7 @@ export function RegisterPaymentTrigger({
   users,
   plans,
 }: {
-  users: Array<{ user_id: string; full_name: string; email: string }>
+  users?: Array<{ user_id: string; full_name: string; email: string }>
   plans: Plan[]
 }) {
   const [open, setOpen] = useState(false)
