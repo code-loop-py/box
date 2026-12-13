@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { AsyncSelect, type AsyncSelectOption } from '@/components/ui/async-select'
 import { DatePicker } from '@/components/ui/date-picker'
 import { cn } from '@/lib/utils'
 
@@ -242,6 +243,61 @@ export function FilterSelect({
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+/**
+ * Select async de filtro: busca opciones de forma remota y aplica el cambio
+ * inmediatamente contra la URL. El botón de limpiar equivale a "todos".
+ */
+export function FilterAsyncSelect({
+  name,
+  label,
+  value,
+  loadOptions,
+  placeholder,
+  searchPlaceholder,
+  emptyMessage,
+  selectedLabel,
+  className,
+}: {
+  name: string
+  label: string
+  value?: string
+  loadOptions: (query: string) => Promise<AsyncSelectOption[]>
+  placeholder: string
+  searchPlaceholder?: string
+  emptyMessage?: string
+  selectedLabel?: string
+  className?: string
+}) {
+  const { setParam } = useFilterParams()
+  const [selected, setSelected] = useState(value ?? '')
+  const lastValue = useRef(value)
+
+  useEffect(() => {
+    if (value === lastValue.current) return
+    lastValue.current = value
+    setSelected(value ?? '')
+  }, [value])
+
+  return (
+    <AsyncSelect
+      value={selected}
+      onValueChange={(next) => {
+        setSelected(next)
+        setParam(name, next)
+      }}
+      loadOptions={loadOptions}
+      placeholder={placeholder}
+      searchPlaceholder={searchPlaceholder}
+      emptyMessage={emptyMessage}
+      selectedLabel={selectedLabel}
+      clearable
+      clearLabel="Limpiar filtro"
+      aria-label={label}
+      triggerClassName={className}
+    />
   )
 }
 
