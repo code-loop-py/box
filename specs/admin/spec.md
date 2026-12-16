@@ -5,7 +5,7 @@
 **Requisitos:** RF-FE-10 a RF-FE-13 (propuestos; alta en el catálogo fuera de este cambio)
 **Depende de:** F1, F2 y Fase 0; reutiliza F4 (formateo de membresías), F5 (feedback de cancelación) y F6 (fechas)
 **Rutas:** `/admin`, `/admin/users`, `/admin/schedule`, `/admin/schedule/[wodId]`, `/admin/memberships`
-**Endpoint principal:** `GET /users`, `PATCH /users/:user_id`, `DELETE /users/:user_id`, `GET /wods`, `GET /wods/:wod_id/bookings`, `GET /memberships`
+**Endpoint principal:** `GET /users`, `PATCH /users/:user_id`, `DELETE /users/:user_id`, `GET /wods`, `GET /wods/:wod_id/bookings`, `GET /memberships`, `GET /plan-requests`, `POST /plan-requests/:request_id/confirm-payment`
 
 ---
 
@@ -70,8 +70,9 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | Cards de resumen | Se calculan desde el mismo conjunto filtrado que la tabla: «Membresías vigentes» (`ACTIVE`), «Membresías vencidas» (`EXPIRED`), «Pagos registrados» (total filtrado) y «Total cobrado» (suma de `amount_paid`). |
 | `Registrar pago` | `POST /memberships` con `Idempotency-Key` |
 | Listado de membresías | `GET /memberships` con filtros `user_id`, `status`, `from`, `to`, paginación y orden |
+| Filas de solicitudes pendientes | `GET /plan-requests`; se mezclan en la tabla de membresías y se distinguen con el estado `Pendiente`; ADMIN registra el pago desde la fila |
 
-**No incluye:** panel general administrativo (es F3), dashboard de atleta, edición de perfil, cobros online, facturación, reembolsos, check-in, reservas recurrentes, notificaciones ni exportaciones.
+**No incluye:** panel general administrativo (es F3), dashboard de atleta, edición de perfil, rechazo de solicitudes, cobros online, facturación, reembolsos, check-in, reservas recurrentes, notificaciones ni exportaciones.
 
 ---
 
@@ -79,7 +80,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 
 | Actor | Puede ver / hacer en F7 |
 |-------|-------------------------|
-| `ADMIN` | Acceso completo a las cuatro subvistas y a todas las escrituras: alta de usuarios, alta/edición/cancelación de turnos, cancelación de reservas ajenas, registro de pagos y cambio de estado de membresías. |
+| `ADMIN` | Acceso completo a las subvistas y a todas las escrituras: alta de usuarios, alta/edición/cancelación de turnos, cancelación de reservas ajenas, consulta de solicitudes pendientes, registro de pagos y cambio de estado de membresías. |
 | `COACH` | No ve el menú de F7. El backend permite `GET /wods/:wod_id/bookings` para el coach asignado, pero esta feature no expone esa ruta en v1. |
 | `ATHLETE` | Sin acceso al menú ni a las rutas por decisión de producto. El layout de F7 bloquea `/admin/**` con «Acceso restringido». |
 
@@ -125,6 +126,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | RN-FE-ADM-29 | La paginación considera `meta.total_pages === 0` como lista vacía y deshabilita «siguiente» cuando `page >= meta.total_pages`; nunca asume un mínimo de una página. |
 | RN-FE-ADM-30 | `to` en `GET /wods` es exclusivo. La agenda lunes → viernes envía el sábado `00:00` de `America/Asuncion` como `to`; un rango > 31 días se trata como 400 `VALIDATION_ERROR` con `details[].field === 'to'` y `rule === 'range'`. |
 | RN-FE-ADM-31 | `POST /users/register` usa `@OptionalAuth()`: F7 no adjunta un token expirado en esa llamada. Si la sesión del administrador no es válida, se renueva antes de dar de alta o se muestra el error de sesión, sin reintentar con el token vencido. |
+| RN-FE-ADM-35 | `/admin/memberships` combina membresías y solicitudes pendientes en una única tabla paginada. Las solicitudes se distinguen con el estado `Pendiente`, muestran el importe snapshot y la fecha de solicitud; el filtro de estado `Pendiente` permite verlas solas. No ofrece aprobar/rechazar ni registra pagos o membresías. |
 
 > Errata corregida: el OCR leyó `Molina` de forma aislada en el listado de usuarios; se propone `Carolina Molina` por el coach del mismo diseño, marcado como pendiente de confirmación en §6.
 
@@ -272,6 +274,14 @@ Escenario: Subvista administrativa de membresías
   Y ve "Membresías vigentes", "Membresías vencidas", "Pagos registrados" y "Total cobrado"
   Y las cuatro cards coinciden con las filas y los importes del filtro actual
 
+Escenario: ADMIN consulta solicitudes pendientes junto a membresías
+  Dado un ADMIN autenticado con solicitudes de planes
+  Cuando abre /admin/memberships
+  Entonces ve las solicitudes y membresías dentro de la misma tabla
+  Y cada solicitud muestra solicitante, plan, importe solicitado, fecha y estado "Pendiente"
+  Y puede abrir el listado de usuarios filtrado por el solicitante
+  Y no se crea una membresía ni se registra un pago
+
 Escenario: Registrar pago con idempotencia
   Dado el formulario "Registrar pago" con datos válidos
   Cuando se reenvía tras un error de red
@@ -303,6 +313,7 @@ Escenario: Usuario sin rol ADMIN
 | Agenda | `GET /wods`, `GET /users?is_active=true`, `POST /wods`, `PATCH /wods/:id`, `DELETE /wods/:id` | `box-core/specs/wods/api.md` y `users/api.md` |
 | Detalle y espera | `GET /wods/:id`, `GET /wods/:id/bookings`, `DELETE /bookings/:id` | `box-core/specs/wods/api.md` y `bookings/api.md` |
 | Membresías ADMIN | `GET /memberships`, `POST /memberships`, `PATCH /memberships/:id/status` | `box-core/specs/memberships/api.md` |
+| Solicitudes pendientes y confirmación de pago | `GET /plan-requests`, `POST /plan-requests/:request_id/confirm-payment`, `GET /users/:user_id` | `box-core/specs/plan-requests/api.md` y `users/api.md` |
 | Planes y promociones | `GET/POST/PATCH/DELETE /plans` | `box-core/specs/plans/api.md` (F8) |
 
 Todos los endpoints salvo `POST /users/register` usan JWT Bearer. En F7 el registro también se llama con token ADMIN para poder enviar `role`, con la salvedad de RN-FE-ADM-31 (token expirado → 401). El envelope es `success` / `data` / `meta`, `meta` solo aparece en listados y `total_pages` puede ser `0`; los errores exponen `error.code` y `request_id`; ver `api.md`.
@@ -317,6 +328,7 @@ Todos los endpoints salvo `POST /users/register` usan JWT Bearer. En F7 el regis
 | Participantes y posiciones | `GET /wods/:id/bookings`: `confirmed[]`, `waitlist[].position` |
 | Listado de membresías | `MembershipResponseDto` desde `GET /memberships` |
 | Cards de membresías | Mismo conjunto filtrado que la tabla, paginado internamente con `limit=100`: `status`, `amount_paid` y `meta.total` |
+| Solicitudes pendientes | `PlanRequestResponseDto` desde `GET /plan-requests`; nombre desde `GET /users/:user_id` |
 
 ### 6.3 Hipótesis pendientes de confirmación
 
@@ -358,5 +370,6 @@ Restricciones:
 - Edición de usuarios, baja lógica de usuarios y cambio de contraseña (el backend no expone esos endpoints).
 - Reportes, exportaciones, gráficos y conciliación de cobros.
 - Administración del catálogo de planes: pertenece a F8.
+- Aprobar/rechazar solicitudes de planes y registrar el pago correspondiente; esta sección es de consulta solamente.
 - Notificaciones efectivas, check-in, NOSHOW y reservas recurrentes.
 - Definición de la sala o de la taxonomía de «Tipos» sin confirmación del contrato/diseño.

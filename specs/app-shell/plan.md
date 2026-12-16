@@ -45,9 +45,9 @@ tests/e2e/shell.spec.ts
 ### 2.2 Sidebar y navegación
 
 - [x] `src/lib/nav.ts`: define `NAV_ITEMS` con `{ href, label, roles, section }` y `getNavItems(role)`.
-- [x] Destinos canónicos: Panel general `/`, Explorar clases `/classes`, Mis reservas `/bookings`, Administración `/admin`, Agenda turnos `/admin/schedule`, Usuarios `/admin/users`, Membresías y pagos `/admin/memberships`, Planes `/admin/plans` (F8).
+- [x] Destinos canónicos: Inicio `/inicio`, Explorar clases `/classes`, Mis reservas `/bookings`, Panel general `/`, Administración `/admin`, Agenda turnos `/admin/schedule`, Usuarios `/admin/users`, Membresías y pagos `/admin/memberships`, Planes `/admin/plans` (F8).
 - [x] `Sidebar` renderiza la marca **BOX** y los ítems devueltos.
-- [x] Sección atleta: Explorar clases, Mis reservas.
+- [x] Sección atleta: Inicio, Explorar clases, Mis reservas.
 - [x] Sección admin (solo ADMIN en v1): Panel general, Agenda turnos, Usuarios, Membresías y pagos, Planes, Administración.
 - [x] `NavLinks` como Client Component: `usePathname()` y `aria-current`.
 - [x] En móvil, el botón del header controla `aria-expanded`/`aria-controls` y el drawer cierra al navegar.
@@ -76,11 +76,11 @@ tests/e2e/shell.spec.ts
 - [x] `getDisplayName('Lucía Martínez') === 'Lucía'`.
 - [x] `getDisplayName('', 'lucia@example.com') === 'lucia'`.
 - [x] `getRoleLabel` para los tres roles.
-- [x] `getNavItems('ATHLETE')` devuelve solo Explorar clases y Mis reservas.
+- [x] `getNavItems('ATHLETE')` devuelve Inicio, Explorar clases y Mis reservas.
 - [x] `getNavItems('ADMIN')` incluye los seis enlaces admin.
 - [x] `getHeaderTitle()` por ruta (incluye `/` y las rutas admin).
 - [x] `Sidebar` marca `aria-current` en la ruta activa.
-- [x] E2E: login ATHLETE → encabezado «Atleta · Explorar y reservar clases» y chip del plan vigente.
+- [ ] E2E: login ATHLETE → inicio del portal con encabezado «Atleta · Inicio»; clases conserva su encabezado y chip de membresía.
 - [x] E2E: login ADMIN → menú con los seis enlaces admin; «Panel general» lleva a `/` sin duplicar F3.
 - [x] E2E: viewport móvil abre/cierra el drawer (`aria-expanded`/`aria-controls`).
 - [x] E2E: logout elimina cookie y vuelve a `/login`.

@@ -132,6 +132,18 @@ export interface Plan {
   updated_at: string
 }
 
+export interface PlanRequest {
+  request_id: string
+  user_id: string
+  plan_id: string
+  plan_name: string
+  requested_amount: number
+  requested_duration_days: number
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+  membership_id: string | null
+  created_at: string
+}
+
 export type CreatePlanPayload = {
   name: string
   benefits?: string | null

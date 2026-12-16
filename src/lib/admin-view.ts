@@ -13,7 +13,7 @@ import {
   STATUS_TRANSITIONS,
   canChangeStatus,
 } from '@/lib/membership-display'
-import type { Membership, Wod, WodRoster } from '@/types/api'
+import type { Membership, MembershipStatus, PlanRequest, Wod, WodRoster } from '@/types/api'
 
 export {
   canChangeStatus,
@@ -55,6 +55,64 @@ export type MembershipMetricsData = {
   active: number
   expired: number
   totalAmount: number
+}
+
+export type AdminMembershipTableEntry =
+  | { kind: 'membership'; membership: Membership }
+  | { kind: 'request'; request: PlanRequest }
+
+export type AdminMembershipEntryStatus = MembershipStatus | 'PENDING'
+
+export function combineAdminMembershipEntries(
+  memberships: Membership[],
+  requests: PlanRequest[],
+  options: {
+    status?: AdminMembershipEntryStatus
+    userId?: string
+    sort: 'created_at' | 'end_date' | 'amount_paid'
+    order: 'asc' | 'desc'
+  },
+): AdminMembershipTableEntry[] {
+  const entries: AdminMembershipTableEntry[] = [
+    ...memberships
+      .filter(
+        (membership) =>
+          options.status !== 'PENDING' &&
+          (!options.status || membership.status === options.status) &&
+          (!options.userId || membership.user_id === options.userId),
+      )
+      .map((membership) => ({ kind: 'membership' as const, membership })),
+    ...requests
+      .filter(
+        (request) =>
+          request.status === 'PENDING' &&
+          (!options.status || options.status === 'PENDING') &&
+          (!options.userId || request.user_id === options.userId),
+      )
+      .map((request) => ({ kind: 'request' as const, request })),
+  ]
+
+  const sortValue = (entry: AdminMembershipTableEntry): number => {
+    if (options.sort === 'amount_paid') {
+      return entry.kind === 'membership'
+        ? entry.membership.amount_paid
+        : entry.request.requested_amount
+    }
+    if (options.sort === 'end_date' && entry.kind === 'membership') {
+      return Date.parse(entry.membership.end_date)
+    }
+    return Date.parse(
+      entry.kind === 'membership' ? entry.membership.created_at : entry.request.created_at,
+    )
+  }
+  const entryId = (entry: AdminMembershipTableEntry) =>
+    entry.kind === 'membership' ? entry.membership.membership_id : entry.request.request_id
+  const direction = options.order === 'asc' ? 1 : -1
+
+  return entries.sort((a, b) => {
+    const difference = sortValue(a) - sortValue(b)
+    return difference === 0 ? entryId(a).localeCompare(entryId(b)) : difference * direction
+  })
 }
 
 /**

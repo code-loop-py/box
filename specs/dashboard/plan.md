@@ -35,7 +35,7 @@ tests/e2e/panel-general.spec.ts
 
 ### 2.2 UI y guard
 
-- [x] `app/(app)/page.tsx`: `const user = await requireUser()`; si `role !== 'ADMIN'`, `redirect('/classes?from=<hoy>')`.
+- [x] `app/(app)/page.tsx`: ADMIN ve el panel; ATHLETE/COACH son redirigidos a `/inicio` (F9).
 - [x] `PanelHeader` con «Panel general administrativo», «BOX» y «Todo listo para un día más fuerte.».
 - [x] `MetricCard` con `tabular-nums`, soporte de `null` (ocultar) y estado de error local.
 - [x] `NextWodsCard` con hora en `America/Asuncion` y hasta 5 turnos ordenados.
@@ -57,7 +57,7 @@ tests/e2e/panel-general.spec.ts
 - [x] Formato de `$6.240.000` con `es-PY`/PYG.
 - [x] Horarios convertidos a `America/Asuncion` (`18:00Z` → `15:00` local, según caso).
 - [x] E2E: ADMIN ve «Panel general administrativo» y los contadores en `/`.
-- [x] E2E: ATHLETE y COACH en `/` caen en `/classes`.
+- [x] Unit test: un ATHLETE que abre `/` es enviado al inicio del portal `/inicio` (F9).
 - [x] E2E: fallo de `/memberships` no rompe el resto del panel.
 
 ---

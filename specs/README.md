@@ -45,8 +45,9 @@ Convertir el diseño adjunto y los contratos de `box-core` en especificaciones e
 | F4 | Membresías y pagos | [`memberships/`](./memberships/) | Chip «Libre mensual» en atleta; vista ADMIN «Registrar pago» | F1, F2 | Completo |
 | F5 | Mis reservas | [`my-bookings/`](./my-bookings/) | «Atleta · Mis reservas», «Tu entrenamiento, organizado.», «¿Cancelar tu reserva?» | F1, F2 | Completo |
 | F6 | Explorar y reservar clases | [`classes/`](./classes/) | «Atleta · Explorar y reservar clases», «Hola, Lucía…», WOD, franjas | F1, F2, F4 | Completo |
-| F7 | Administración | [`admin/`](./admin/) | Usuarios, Agenda de turnos, Detalle de turno, Membresías (ADMIN) | F1, F2, F6 | Completo |
+| F7 | Administración | [`admin/`](./admin/) | Usuarios, Agenda de turnos, Membresías y solicitudes pendientes (ADMIN) | F1, F2, F6 | Completo |
 | F8 | Planes y promociones | [`plans/`](./plans/) | Catálogo ADMIN, modal de alta/edición, promociones y precios para registrar pagos | F1, F2, F4, box-core `plans` | Completo |
+| F9 | Inicio del portal atleta | [`athlete-home/`](./athlete-home/) | Bienvenida, membresía, catálogo activo y solicitud de plan pendiente | F1, F2, F4, F8, box-core `plan-requests` | En validación |
 
 Cada feature contiene:
 
@@ -70,7 +71,8 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 
 | Ruta | Contenido | Feature | Roles |
 |------|-----------|---------|-------|
-| `/` | Panel general; para otros roles redirige a `/classes` | F3 | ADMIN |
+| `/` | Panel general; para ATHLETE/COACH redirige a `/inicio` | F3/F9 | ADMIN |
+| `/inicio` | Inicio, planes disponibles y solicitudes de plan | F9 | ATHLETE, COACH |
 | `/classes` | Explorar y reservar clases | F6 | Todos |
 | `/bookings` | Mis reservas | F5 | Todos |
 | `/memberships` | Membresía propia | F4 | Todos |
@@ -90,7 +92,7 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 | Fase | Contenido | Depende de | Entregable verificable |
 |------|-----------|------------|------------------------|
 | **0. Fundaciones** | Cliente API, tipos, manejo de errores, tokens Tailwind, fuentes, metadata, `proxy.ts` | — | `npm run lint`, `npm run build` y `GET /health` del backend accesible desde el cliente |
-| **1. Auth + Shell** | Login, cookie de sesión, sidebar BOX, header con Lucía/Atleta | Fase 0 | Login → `/` para ADMIN o `/classes` para atleta; rutas privadas redirigen a `/login` |
+| **1. Auth + Shell** | Login, cookie de sesión, sidebar BOX, header con Lucía/Atleta | Fase 0 | Login → `/` para ADMIN; ATHLETE/COACH llegan a `/inicio`; rutas privadas redirigen a `/login` |
 | **2. Membresías** | Card «Membresías y pagos mensuales» con plan, vigencia e importe | Fase 1 | Card renderiza datos reales de `/memberships/me` |
 | **3. Clases** | Agenda, franja horaria, tarjeta «Fuerza + metcon», reserva/waitlist | Fase 1–2 | Reserva con cupo y sin cupo visibles en UI |
 | **4. Mis reservas** | Listado, posición de waitlist, cancelación con confirmación | Fase 3 | Cancelar actualiza lista y refleja promoción |
@@ -130,6 +132,7 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 | RF-FE-09 | Bloquear reserva y explicar por qué si no hay membresía vigente. | Must | F6 |
 | RF-FE-10 | Gestionar usuarios, turnos, membresías y pagos según rol ADMIN. | Should | F7 |
 | RF-FE-11 | Administrar planes/promociones y usar automáticamente el precio vigente al registrar pagos. | Must | F8 |
+| RF-FE-12 | Mostrar planes vigentes al atleta y permitir solicitar uno; el backend conserva la solicitud como `PENDING` sin crear una membresía. | Must | F9 |
 
 > F7 desglosa RF-FE-10 en RF-FE-10 a RF-FE-13 como propuesta; el alta formal de esos IDs queda fuera de este cambio.
 
@@ -152,7 +155,7 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 |--------|---------|------------|
 | El OCR mezcló labels con valores | Cards con datos incorrectos | Confirmar mapeo de métricas en F3/F7 antes de codificar |
 | Las etiquetas de las métricas no se leyeron | Contadores mal interpretados | Mantenerlos como hipótesis en `shared/design-reference.md` y validar antes de cablear |
-| `GET /users` es solo ADMIN | Dashboard ATHLETE rompe | F3 se monta solo para ADMIN; otros roles redirigen a `/classes` y no piden `/users` |
+| `GET /users` es solo ADMIN | Dashboard ATHLETE rompe | F3 se monta solo para ADMIN; ATHLETE/COACH usan `/inicio` y no piden `/users` |
 | Doble submit de reserva | Reservas duplicadas | `Idempotency-Key` + deshabilitar botón durante la request |
 | Token expirado durante navegación | Pantalla rota | Interceptor 401 → limpiar cookie → redirect `/login` |
 | Zona horaria del navegador ≠ box | Turnos “fuera de día” | Convertir a `America/Asuncion` con helper único |
