@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiRequest } from '@/api/client'
 import {
   canChangeStatus,
+  combineAdminMembershipEntries,
   getCapacityLabel,
   getCreatedAtLabel,
   getInitials,
@@ -15,7 +16,7 @@ import {
 } from '@/lib/admin-view'
 import { getWeekRange } from '@/lib/datetime'
 import { actionFailure } from '@/lib/errors'
-import type { WodRoster } from '@/types/api'
+import type { Membership, PlanRequest, WodRoster } from '@/types/api'
 
 const meta = (total: number) => ({ page: 1, limit: 1, total, total_pages: total > 0 ? 1 : 0 })
 
@@ -73,6 +74,59 @@ describe('admin-view', () => {
         { status: 'EXPIRED', amount_paid: 0 },
       ]),
     ).toEqual({ total: 2, active: 0, expired: 1, totalAmount: 10 })
+  })
+
+  it('combina solicitudes y membresías, y filtra solicitudes como PENDING', () => {
+    const membership: Membership = {
+      membership_id: 'membership-1',
+      user_id: 'user-1',
+      plan_id: 'plan-1',
+      plan_name: 'Mensual',
+      amount_paid: 140000,
+      start_date: '2026-11-01',
+      end_date: '2026-11-30',
+      status: 'ACTIVE',
+      payment_method: 'CASH',
+      notes: null,
+      created_by: null,
+      created_at: '2026-11-17T13:00:00.000Z',
+    }
+    const request: PlanRequest = {
+      request_id: 'request-1',
+      user_id: 'user-2',
+      plan_id: 'plan-2',
+      plan_name: 'Plan semanal',
+      requested_amount: 80000,
+      requested_duration_days: 7,
+      status: 'PENDING',
+      membership_id: null,
+      created_at: '2026-11-17T14:00:00.000Z',
+    }
+    const approvedRequest: PlanRequest = {
+      ...request,
+      request_id: 'request-approved',
+      status: 'APPROVED',
+      membership_id: 'membership-approved',
+    }
+    const entries = combineAdminMembershipEntries([membership], [request], {
+      sort: 'created_at',
+      order: 'desc',
+    })
+
+    expect(entries.map((entry) => entry.kind)).toEqual(['request', 'membership'])
+    expect(
+      combineAdminMembershipEntries([membership], [request, approvedRequest], {
+        sort: 'created_at',
+        order: 'desc',
+      }).map((entry) => entry.kind),
+    ).toEqual(['request', 'membership'])
+    expect(
+      combineAdminMembershipEntries([membership], [request], {
+        status: 'PENDING',
+        sort: 'created_at',
+        order: 'desc',
+      }).map((entry) => entry.kind),
+    ).toEqual(['request'])
   })
 
   it('getRoleLabel usa las etiquetas del diseño', () => {

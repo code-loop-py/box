@@ -23,6 +23,9 @@ src/api/admin-users.ts
 src/api/admin-wods.ts
 src/api/admin-bookings.ts
 src/api/admin-memberships.ts
+src/api/admin-plan-requests.ts
+src/api/admin-plan-requests.spec.ts
+src/api/admin-users.spec.ts
 src/components/features/admin/admin-subnav.tsx
 src/components/features/admin/user-metrics.tsx
 src/components/features/admin/user-table.tsx
@@ -36,6 +39,7 @@ src/components/features/admin/booking-roster.tsx
 src/components/features/admin/cancel-booking-dialog.tsx
 src/components/features/admin/admin-membership-metrics.tsx
 src/components/features/admin/admin-membership-table.tsx
+src/components/features/admin/admin-membership-table.spec.tsx
 src/components/features/admin/register-payment-form.tsx
 src/components/features/admin/confirm-dialog.tsx
 src/lib/admin-view.ts
@@ -99,9 +103,21 @@ tests/e2e/admin.spec.ts
 - [x] El selector de estado ofrece solo `ACTIVE`, `FROZEN` y `CANCELLED` según las transiciones válidas; no aparece acción para `EXPIRED`.
 - [x] Reutilizar el formateo de moneda y el badge de estado de F4 sin editar los archivos de F4: ambos viven en `src/lib/membership-display.ts` y `src/components/ui/membership-status-badge.tsx`.
 
-### 2.6 Estados, responsive y accesibilidad
+### 2.6 Solicitudes de planes
 
-- [x] Cuatro estados (loading, empty, error, success) en usuarios, agenda, detalle y membresías.
+- [x] `src/api/admin-plan-requests.ts`: consultar `/plan-requests` con paginación y token ADMIN.
+- [x] `POST /plan-requests/:request_id/confirm-payment`: confirmar pago de forma idempotente.
+- [x] Reutilizar `resolveUserNames()` de `src/api/admin-users.ts` para identificar al solicitante con `GET /users/:user_id`.
+- [x] Integrar las solicitudes pendientes y membresías en `AdminMembershipTable`; las solicitudes muestran importe snapshot, fecha en `America/Asuncion` y badge «Pendiente».
+- [x] Agregar acción «Registrar pago» con método de pago y fecha inicial; mostrar fecha final calculada desde la duración snapshot.
+- [x] Confirmar pago usando precio/nombre snapshot; crear membresía y aprobar solicitud en una transacción.
+- [x] Combinar ambas listas antes de paginar y agregar «Pendiente» al filtro de estado.
+- [x] Si falla `GET /plan-requests`, conservar las membresías visibles y mostrar error con reintento.
+- [x] Mostrar solo solicitudes `PENDING` en la tabla para evitar duplicar las membresías aprobadas.
+
+### 2.7 Estados, responsive y accesibilidad
+
+- [x] Cuatro estados (loading, empty, error, success) en usuarios, agenda, detalle y tabla combinada de membresías/solicitudes.
 - [x] Errores con `error.code` legible para soporte, `request_id` y botón «Reintentar»; `role="alert"` en errores y `role="status"` en cargas y promociones.
 - [x] Tablas con scroll horizontal < 768 px y tarjetas apiladas; sidebar fijo `lg:` heredado del shell.
 - [x] Diálogos con `role="dialog"`, `aria-modal`, foco inicial, cierre con `Escape` y retorno de foco al disparador.
@@ -126,6 +142,8 @@ tests/e2e/admin.spec.ts
 - [x] `getWeekRange` devuelve `to` en sábado `00:00`, nunca en viernes `00:00`.
 - [x] El importe mostrado no es editable y se resuelve en servidor desde el plan seleccionado.
 - [x] Paginación deshabilita «siguiente» cuando `meta.total_pages === 0`.
+- [x] `AdminMembershipTable` muestra solicitudes y membresías en una sola tabla y distingue las solicitudes con «Pendiente».
+- [x] El modal confirma snapshots, fecha final derivada, método de pago, reintento y refresco posterior.
 - [x] E2E: ADMIN ve los seis ítems del menú y `Panel general` lleva a `/` sin duplicar F3.
 - [x] E2E: `/admin/users` muestra métricas, filas, «Hoy, 09:12» y paginación «siguiente».
 - [x] E2E: alta con `role=COACH`, error `USER_EMAIL_TAKEN` y sin login automático.
@@ -159,6 +177,7 @@ tests/e2e/admin.spec.ts
 |--------|------------|
 | El OCR recortó nombres e iniciales | No emparejar listas; derivar iniciales de `full_name` y marcar `Molina` como pendiente |
 | Cards de membresías desincronizadas de la tabla | Se calculan desde el mismo conjunto filtrado; el total recorre todas las páginas con `limit=100` |
+| Crecimiento de solicitudes en la tabla unificada | Se recorren las páginas con `limit=100` para ordenar y paginar el conjunto; si el volumen lo requiere, evaluar un endpoint agregado |
 | Muchas membresías hacen lenta la carga de métricas | `limit=100` por página y sin endpoint de agregación: si el volumen crece, evaluar un agregado en el backend |
 | `Tipo: todos` no existe en la API | Filtro local sin query inventada; taxonomía pendiente |
 | «Sala principal» no tiene campo en el DTO | Texto fijo pendiente de confirmar u oculto |
@@ -166,6 +185,7 @@ tests/e2e/admin.spec.ts
 | `last_seen` no existe | Usar `created_at` con la etiqueta «Alta» bajo hipótesis |
 | Posición de waitlist desactualizada | `no-store` + `router.refresh()` tras cada cancelación |
 | Doble envío de `Registrar pago` | `Idempotency-Key` estable por intención y botón deshabilitado |
+| Dos ADMIN confirman simultáneamente una solicitud | `PENDING → APPROVED` condicional y transacción; la segunda creación se revierte |
 | El backend ignora la `Idempotency-Key` | Es opcional: deduplicar en el cliente y no asumir 400 por omitirla |
 | El precio de plan cambia entre consulta y registro | Mostrar precio informativo y volver a resolver precio/estado de plan en el backend |
 | `to` exclusivo en `/wods` excluye el viernes | Enviar sábado `00:00` como `to` en la agenda semanal |

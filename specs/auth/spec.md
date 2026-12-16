@@ -60,7 +60,7 @@
 7. redirect(next ?? '/')
 ```
 
-> `/` no es un destino fijo: `app/(app)/page.tsx` (F3) muestra el panel para ADMIN y redirige a `/classes` para ATHLETE/COACH. El `next` explícito (por ejemplo `/bookings`) tiene prioridad y no se reescribe.
+> `/` no es un destino fijo: `app/(app)/page.tsx` (F3) muestra el panel para ADMIN y redirige a `/inicio` (F9) para ATHLETE/COACH. El `next` explícito (por ejemplo `/bookings`) tiene prioridad y no se reescribe.
 
 ### Protección de rutas
 

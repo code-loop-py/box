@@ -30,6 +30,25 @@ export async function getUserById(token: string, userId: string) {
   return data
 }
 
+export async function resolveUserNames(
+  token: string,
+  users: Array<Pick<UserItem, 'user_id' | 'full_name'>>,
+  userIds: string[],
+): Promise<Record<string, string>> {
+  const names = new Map(users.map((user) => [user.user_id, user.full_name]))
+  const missing = Array.from(new Set(userIds)).filter((userId) => !names.has(userId))
+
+  const resolved = await Promise.allSettled(missing.map((userId) => getUserById(token, userId)))
+  resolved.forEach((result, index) => {
+    const userId = missing[index]
+    if (result.status === 'fulfilled' && userId) {
+      names.set(userId, result.value.full_name)
+    }
+  })
+
+  return Object.fromEntries(names)
+}
+
 export async function registerUser(token: string, payload: RegisterUserPayload) {
   const { data } = await apiRequest<UserItem>('/users/register', {
     method: 'POST',

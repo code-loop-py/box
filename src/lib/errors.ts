@@ -34,6 +34,8 @@ const MESSAGES: Record<string, string> = {
   PLAN_IN_USE: 'No se puede eliminar un plan que ya tiene membresías.',
   PLAN_INACTIVE: 'El plan seleccionado está inactivo. Elegí uno activo.',
   PLAN_INVALID_PROMOTION: 'Completá juntos el nombre, descuento y vencimiento de la promoción.',
+  PLAN_REQUEST_NOT_FOUND: 'No encontramos esa solicitud de plan.',
+  PLAN_REQUEST_NOT_PENDING: 'La solicitud ya fue procesada y no se puede registrar nuevamente.',
   MEMBERSHIP_NOT_FOUND: 'No encontramos esa membresía.',
   MEMBERSHIP_INVALID_PERIOD: 'El rango de fechas no es válido.',
   MEMBERSHIP_INVALID_AMOUNT: 'El importe no es válido.',

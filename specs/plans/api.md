@@ -2,11 +2,13 @@
 
 **Contrato fuente:** [`box-core/specs/plans/api.md`](../../../box-core/specs/plans/api.md)  
 **Base URL:** `/api/v1`  
-**Autenticación:** Bearer; todos los endpoints de planes requieren ADMIN.
+**Autenticación:** Bearer; CRUD y listado completo requieren ADMIN. `GET /plans/available` está disponible para ATHLETE y COACH.
 
 ## Lecturas
 
 `GET /plans` acepta `page`, `limit` (1–100), `q` (nombre/beneficios) e `is_active` (`true`/`false`). Devuelve `Plan[]` y `meta`. `promotion_active`, `discount_amount` y `final_price` son calculados por el backend para «hoy» en `America/Asuncion`.
+
+`GET /plans/available` acepta `page` y `limit` (1–100), y devuelve solo planes activos para el portal atleta. No permite consultar planes inactivos ni aplicar otros filtros.
 
 ## Escrituras
 

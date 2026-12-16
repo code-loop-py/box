@@ -6,8 +6,17 @@ function labels(items: Array<{ label: string; href: string }>) {
 }
 
 describe('nav', () => {
-  it('ATHLETE ve exactamente Explorar clases y Mis reservas', () => {
+  it('ATHLETE ve Inicio, Explorar clases y Mis reservas', () => {
     expect(labels(getNavItems('ATHLETE'))).toEqual([
+      { label: 'Inicio', href: '/inicio' },
+      { label: 'Explorar clases', href: '/classes' },
+      { label: 'Mis reservas', href: '/bookings' },
+    ])
+  })
+
+  it('COACH comparte la navegación del portal atleta', () => {
+    expect(labels(getNavItems('COACH'))).toEqual([
+      { label: 'Inicio', href: '/inicio' },
       { label: 'Explorar clases', href: '/classes' },
       { label: 'Mis reservas', href: '/bookings' },
     ])
@@ -32,6 +41,7 @@ describe('nav', () => {
   it('compone el título del encabezado según la ruta sin decidir su contenido', () => {
     const routes: Array<[string, string]> = [
       ['/', 'Panel general'],
+      ['/inicio', 'Inicio'],
       ['/classes', 'Explorar y reservar clases'],
       ['/bookings', 'Mis reservas'],
       ['/memberships', 'Membresías y pagos'],
