@@ -42,7 +42,8 @@ Tabla canónica compartida con F3 y F7. `src/lib/nav.ts` es la única fuente de 
 
 | Ruta | Etiqueta | Roles | Origen / responsable |
 |------|----------|-------|----------------------|
-| `/` | Panel general | ADMIN | F3 — para otros roles redirige a `/classes` |
+| `/` | Panel general | ADMIN | F3 — ATHLETE/COACH redirige a `/inicio` |
+| `/inicio` | Portal atleta | ATHLETE, COACH | F9 |
 | `/classes` | Explorar clases | Todos | F6 — captura «Atleta · Explorar y reservar clases» |
 | `/bookings` | Mis reservas | Todos | F5 — captura «Atleta · Mis reservas» |
 | `/admin` | Administración (hub) | ADMIN | F7 — índice de gestión |

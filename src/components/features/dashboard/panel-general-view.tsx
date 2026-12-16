@@ -10,12 +10,11 @@ import { PanelHeader } from '@/components/features/dashboard/panel-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useApiData } from '@/hooks/use-api-data'
 import { toPanelGeneralView } from '@/lib/dashboard-view'
-import { getBoxToday } from '@/lib/datetime'
 import { AUTH_CODES } from '@/lib/errors'
 
 /**
  * El rol se resuelve en el navegador. Un atleta o entrenador que abra `/` es
- * enviado a la agenda, igual que antes hacía el Server Component.
+ * enviado al inicio de su portal.
  */
 export function PanelGeneralView() {
   const router = useRouter()
@@ -23,7 +22,7 @@ export function PanelGeneralView() {
   const isAdmin = user.role === 'ADMIN'
 
   useEffect(() => {
-    if (!isAdmin) router.replace(`/classes?from=${getBoxToday()}`)
+    if (!isAdmin) router.replace('/inicio')
   }, [isAdmin, router])
 
   if (!isAdmin) return <PanelFallback />

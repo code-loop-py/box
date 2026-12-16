@@ -4,7 +4,8 @@ import { useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { ApiError } from '@/api/client'
 import { listAllPlans } from '@/api/admin-plans'
-import { getUserById, listUsers } from '@/api/admin-users'
+import { listAllPlanRequests } from '@/api/admin-plan-requests'
+import { listUsers, resolveUserNames } from '@/api/admin-users'
 import { listAllMemberships, type ListMembershipsParams } from '@/api/admin-memberships'
 import { AdminMembershipMetrics } from '@/components/features/admin/admin-membership-metrics'
 import { AdminMembershipsSkeleton } from '@/components/features/admin/admin-memberships-skeleton'
@@ -14,29 +15,43 @@ import { FilterAsyncSelect, FilterSelect, Filters } from '@/components/ui/filter
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, ErrorPanel } from '@/components/ui/state-panels'
 import { useApiData } from '@/hooks/use-api-data'
-import { getMembershipMetrics } from '@/lib/admin-view'
+import {
+  combineAdminMembershipEntries,
+  getMembershipMetrics,
+  type AdminMembershipTableEntry,
+} from '@/lib/admin-view'
 import { getClientToken } from '@/lib/client-session'
 import { getErrorMessage } from '@/lib/errors'
 import type { Membership, MembershipStatus, Meta, Plan } from '@/types/api'
 
 type MembershipSort = NonNullable<ListMembershipsParams['sort']>
 type MembershipOrder = NonNullable<ListMembershipsParams['order']>
+type AdminMembershipStatus = MembershipStatus | 'PENDING'
 
 type MembershipsData = {
   allMemberships: Membership[]
-  memberships: Membership[]
+  membershipTotal: number
+  entries: AdminMembershipTableEntry[]
   meta: Meta
   users: Awaited<ReturnType<typeof listUsers>>
   plans: Plan[]
   userNames: Record<string, string>
+  planRequestsError: ApiError | null
 }
 
 type LoadResult = { ok: true; data: MembershipsData } | { ok: false; error: ApiError }
+type PlanRequestsLoadResult = Awaited<ReturnType<typeof listAllPlanRequests>> & {
+  error: ApiError | null
+}
 
 const PAGE_SIZE = 20
 
-function normalizeStatus(value: string | null): MembershipStatus | undefined {
-  return value === 'ACTIVE' || value === 'EXPIRED' || value === 'FROZEN' || value === 'CANCELLED'
+function normalizeStatus(value: string | null): AdminMembershipStatus | undefined {
+  return value === 'PENDING' ||
+    value === 'ACTIVE' ||
+    value === 'EXPIRED' ||
+    value === 'FROZEN' ||
+    value === 'CANCELLED'
     ? value
     : undefined
 }
@@ -49,59 +64,73 @@ function normalizeOrder(value: string | null): MembershipOrder {
   return value === 'asc' ? 'asc' : 'desc'
 }
 
-/** Resuelve nombres de atletas fuera de la primera página de usuarios. */
-async function resolveUserNames(
+async function loadPlanRequests(
   token: string,
-  users: Array<{ user_id: string; full_name: string }>,
-  memberships: Array<{ user_id: string }>,
-): Promise<Record<string, string>> {
-  const names = new Map(users.map((user) => [user.user_id, user.full_name]))
-  const missing = Array.from(new Set(memberships.map((membership) => membership.user_id))).filter(
-    (userId) => !names.has(userId),
-  )
-
-  if (missing.length > 0) {
-    const resolved = await Promise.allSettled(missing.map((userId) => getUserById(token, userId)))
-    resolved.forEach((result, index) => {
-      const userId = missing[index]
-      if (result.status === 'fulfilled' && userId) {
-        names.set(userId, result.value.full_name)
-      }
-    })
+  status: AdminMembershipStatus | undefined,
+): Promise<PlanRequestsLoadResult> {
+  if (status && status !== 'PENDING') {
+    return { requests: [], meta: undefined, error: null }
   }
 
-  return Object.fromEntries(names)
+  try {
+    const result = await listAllPlanRequests(token)
+    return { ...result, error: null }
+  } catch (error) {
+    if (error instanceof ApiError) return { requests: [], meta: undefined, error }
+    throw error
+  }
 }
 
 async function loadMemberships(
   token: string,
   page: number,
   params: Omit<ListMembershipsParams, 'page' | 'limit'>,
+  status: AdminMembershipStatus | undefined,
 ): Promise<LoadResult> {
   try {
-    const [all, users, plans] = await Promise.all([
+    const [all, users, plans, planRequests] = await Promise.all([
       listAllMemberships(token, params),
       listUsers(token, { limit: 100 }),
       listAllPlans(token, true),
+      loadPlanRequests(token, status),
     ])
-    const total = all.meta?.total ?? all.memberships.length
-    const start = (page - 1) * PAGE_SIZE
-    const memberships = all.memberships.slice(start, start + PAGE_SIZE)
-    const userNames = await resolveUserNames(token, users.users, memberships)
+    const allMemberships = status === 'PENDING' ? [] : all.memberships
+    const membershipTotal =
+      status === 'PENDING' ? 0 : (all.meta?.total ?? all.memberships.length)
+    const entries = combineAdminMembershipEntries(allMemberships, planRequests.requests, {
+      status,
+      userId: params.user_id,
+      sort: params.sort ?? 'created_at',
+      order: params.order ?? 'desc',
+    })
+    const total = entries.length
+    const totalPages = Math.ceil(total / PAGE_SIZE)
+    const currentPage = Math.min(page, Math.max(totalPages, 1))
+    const start = (currentPage - 1) * PAGE_SIZE
+    const visibleEntries = entries.slice(start, start + PAGE_SIZE)
+    const userNames = await resolveUserNames(
+      token,
+      users.users,
+      visibleEntries.map((entry) =>
+        entry.kind === 'membership' ? entry.membership.user_id : entry.request.user_id,
+      ),
+    )
     return {
       ok: true,
       data: {
-        allMemberships: all.memberships,
-        memberships,
+        allMemberships,
+        membershipTotal,
+        entries: visibleEntries,
         meta: {
-          page,
+          page: currentPage,
           limit: PAGE_SIZE,
           total,
-          total_pages: Math.ceil(total / PAGE_SIZE),
+          total_pages: totalPages,
         },
         users,
         plans,
         userNames,
+        planRequestsError: planRequests.error,
       },
     }
   } catch (error) {
@@ -120,7 +149,7 @@ export function AdminMembershipsView() {
 
   const filters: Omit<ListMembershipsParams, 'page' | 'limit'> = {
     user_id,
-    status,
+    status: status === 'PENDING' ? undefined : status,
     sort,
     order,
   }
@@ -131,7 +160,7 @@ export function AdminMembershipsView() {
     order,
   }
 
-  const state = useApiData((token) => loadMemberships(token, page, filters), [
+  const state = useApiData((token) => loadMemberships(token, page, filters, status), [
     page,
     user_id,
     status,
@@ -178,8 +207,16 @@ export function AdminMembershipsView() {
     )
   }
 
-  const { allMemberships, memberships, meta, plans, userNames } = state.data.data
-  const metrics = getMembershipMetrics(allMemberships, meta.total)
+  const {
+    allMemberships,
+    membershipTotal,
+    entries,
+    meta,
+    plans,
+    userNames,
+    planRequestsError,
+  } = state.data.data
+  const metrics = getMembershipMetrics(allMemberships, membershipTotal)
   const selectedUserLabel = user_id ? userNames[user_id] : undefined
 
   return (
@@ -196,13 +233,13 @@ export function AdminMembershipsView() {
       <Filters className="flex-nowrap overflow-x-auto pb-2">
         <FilterAsyncSelect
           name="user_id"
-          label="Atleta"
+          label="Solicitante"
           value={user_id}
           selectedLabel={selectedUserLabel}
           loadOptions={loadUserOptions}
-          placeholder="Todos los atletas"
-          searchPlaceholder="Buscar atleta por nombre o email..."
-          emptyMessage="No se encontraron atletas."
+          placeholder="Todos los solicitantes"
+          searchPlaceholder="Buscar por nombre o email..."
+          emptyMessage="No se encontraron solicitantes."
           className="w-56"
         />
         <FilterSelect
@@ -216,20 +253,42 @@ export function AdminMembershipsView() {
             { value: 'FROZEN', label: 'Congelada' },
             { value: 'EXPIRED', label: 'Vencida' },
             { value: 'CANCELLED', label: 'Cancelada' },
+            { value: 'PENDING', label: 'Pendiente' },
           ]}
           className="w-44"
         />
       </Filters>
 
+      {planRequestsError && (
+        <div className="mt-6 space-y-3">
+          <ErrorPanel
+            code={planRequestsError.code}
+            message={getErrorMessage(planRequestsError.code, planRequestsError.message)}
+            requestId={planRequestsError.requestId}
+          />
+          <button
+            type="button"
+            onClick={state.reload}
+            className="rounded-lg border bg-surface px-4 py-2 text-sm font-medium"
+          >
+            Reintentar solicitudes
+          </button>
+        </div>
+      )}
+
       <div className="mt-6">
-        {memberships.length === 0 ? (
+        {entries.length === 0 && planRequestsError ? null : entries.length === 0 ? (
           <EmptyState
-            title="No hay membresías para este filtro"
-            description="Registrá un pago o cambiá los filtros de vigencia."
+            title={
+              status === 'PENDING'
+                ? 'No hay solicitudes pendientes'
+                : 'No hay membresías ni solicitudes para este filtro'
+            }
+            description="Registrá un pago, esperá nuevas solicitudes o cambiá los filtros."
           />
         ) : (
           <AdminMembershipTable
-            memberships={memberships}
+            entries={entries}
             meta={meta}
             query={query}
             userNames={userNames}

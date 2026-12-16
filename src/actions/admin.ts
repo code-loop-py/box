@@ -8,6 +8,10 @@ import {
   updatePlan,
 } from '@/api/admin-plans'
 import {
+  confirmPlanRequestPayment,
+  type ConfirmPlanRequestPaymentPayload,
+} from '@/api/admin-plan-requests'
+import {
   createMembership,
   updateMembershipStatus,
 } from '@/api/admin-memberships'
@@ -132,6 +136,16 @@ export async function createMembershipAction(
   idempotencyKey: string,
 ) {
   return run((token) => createMembership(token, input, idempotencyKey))
+}
+
+export async function confirmPlanRequestPaymentAction(
+  requestId: string,
+  input: ConfirmPlanRequestPaymentPayload,
+  idempotencyKey: string,
+) {
+  return run((token) =>
+    confirmPlanRequestPayment(token, requestId, input, idempotencyKey),
+  )
 }
 
 export async function createPlanAction(input: CreatePlanPayload) {

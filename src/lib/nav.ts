@@ -11,6 +11,12 @@ export type NavItem = {
 
 export const NAV_ITEMS: NavItem[] = [
   {
+    label: 'Inicio',
+    href: '/inicio',
+    section: 'atleta',
+    roles: ['ATHLETE', 'COACH'],
+  },
+  {
     label: 'Explorar clases',
     href: '/classes',
     section: 'atleta',
@@ -65,6 +71,7 @@ export function getNavItems(role: Role): NavItem[] {
 }
 
 const TITLE_RULES: Array<{ prefix: string; title: string }> = [
+  { prefix: '/inicio', title: 'Inicio' },
   { prefix: '/admin/plans', title: 'Planes y promociones' },
   { prefix: '/admin/memberships', title: 'Membresías y pagos' },
   { prefix: '/admin/schedule', title: 'Agenda de turnos' },

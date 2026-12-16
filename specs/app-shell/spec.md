@@ -4,7 +4,7 @@
 **Carpeta de implementación:** `app/(app)/layout.tsx`, `src/components/layout/`
 **Requisitos:** RF-FE-03
 **Depende de:** F1 (sesión y `GET /users/me`)
-**Habilita:** F3–F8
+**Habilita:** F3–F9
 
 ---
 
@@ -14,7 +14,7 @@
 |---------------------|----------------|
 | Marca **BOX** | Logo/texto fijo en sidebar y header móvil (presente en las 8 capturas) |
 | Chip de rol + título | Encabezado compuesto: `Atleta · Explorar y reservar clases`, `Atleta · Mis reservas` |
-| Navegación lateral | Secciones del box según entorno: atleta (Explorar clases, Mis reservas) / admin (Panel general, Agenda turnos, Usuarios, Membresías y pagos, Planes, Administración) |
+| Navegación lateral | Secciones del box según entorno: atleta (Inicio, Explorar clases, Mis reservas) / admin (Panel general, Agenda turnos, Usuarios, Membresías y pagos, Planes, Administración) |
 | Menú de usuario | Perfil (solo visual en v1) y «Cerrar sesión» |
 | Chip «Libre mensual» | Dato de membresía del atleta, inyectado por F4 en las cabeceras de F5/F6 |
 
@@ -26,8 +26,8 @@
 
 | Actor | Navegación visible |
 |-------|--------------------|
-| `ATHLETE` | Explorar clases, Mis reservas |
-| `COACH` | Ídem (sin enlaces ADMIN en v1; alcance a confirmar) |
+| `ATHLETE` | Inicio, Explorar clases, Mis reservas |
+| `COACH` | Inicio, Explorar clases, Mis reservas |
 | `ADMIN` | Explorar clases, Mis reservas + Panel general, Agenda turnos, Usuarios, Membresías y pagos, Planes, Administración |
 
 El backend es la autoridad: filtrar enlaces es UX; los guards de rol viven en los layouts y en cada endpoint.
@@ -48,9 +48,9 @@ El backend es la autoridad: filtrar enlaces es UX; los guards de rol viven en lo
 | RN-FE-SHELL-08 | El encabezado compone `rol · título de sección`; el título lo aporta cada feature, el shell solo compone. |
 | RN-FE-SHELL-09 | Si `requireUser()` falla, el layout redirige a `/login`; nunca renderiza un header con datos vacíos. |
 | RN-FE-SHELL-10 | El main tiene `id="main-content"` y existe un skip link al inicio. |
-| RN-FE-SHELL-11 | El shell no decide el contenido de `/`: la página `app/(app)/page.tsx` (F3) muestra el panel para ADMIN y redirige a los demás roles. |
+| RN-FE-SHELL-11 | El shell no decide el contenido de `/`: la página `app/(app)/page.tsx` (F3) muestra el panel para ADMIN y redirige ATHLETE/COACH a `/inicio` (F9). |
 | RN-FE-SHELL-12 | El chip «Libre mensual» se pasa como prop serializable desde F4; si no hay membresía, se oculta sin romper el header. |
-| RN-FE-SHELL-13 | Los destinos del menú son canónicos: Panel general → `/` (F3), Agenda turnos → `/admin/schedule`, Usuarios → `/admin/users`, Membresías y pagos → `/admin/memberships`, Planes → `/admin/plans` (F8), Administración → `/admin` (F7). El shell no crea rutas propias. |
+| RN-FE-SHELL-13 | Los destinos del menú son canónicos: Inicio → `/inicio` (F9), Explorar clases → `/classes`, Mis reservas → `/bookings`, Panel general → `/` (F3), Agenda turnos → `/admin/schedule`, Usuarios → `/admin/users`, Membresías y pagos → `/admin/memberships`, Planes → `/admin/plans` (F8), Administración → `/admin` (F7). El shell no crea rutas propias. |
 
 ---
 
@@ -61,6 +61,7 @@ El backend es la autoridad: filtrar enlaces es UX; los guards de rol viven en lo
 │               │  Atleta · Explorar y reservar clases         │
 │   BOX         │  Hola, Lucía. Elegí tu próximo turno.         │
 │               ├──────────────────────────────────────────────┤
+│  Inicio       │                                              │
 │  Explorar     │                                              │
 │  Mis reservas │              {children}                       │
 │               │                                              │
@@ -83,7 +84,7 @@ Escenario: Shell de atleta autenticado
   Cuando carga /classes
   Entonces ve la marca BOX
   Y el encabezado "Atleta · Explorar y reservar clases"
-  Y los enlaces "Explorar clases" y "Mis reservas"
+  Y los enlaces "Inicio", "Explorar clases" y "Mis reservas"
 
 Escenario: Shell de administrador
   Dado un usuario ADMIN
@@ -113,4 +114,3 @@ Escenario: Cerrar sesión
 - Personalización del menú por preferencias del usuario.
 - Notificaciones, tema oscuro/claro e i18n.
 - Edición de perfil (placeholder no funcional o invisible en v1).
-- Definir el subconjunto exacto de enlaces de COACH: queda pendiente de confirmación.

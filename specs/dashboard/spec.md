@@ -4,7 +4,7 @@
 **Carpeta de implementación:** `app/(app)/page.tsx`, `src/components/features/dashboard/`
 **Requisitos:** RF-FE-04
 **Depende de:** F1, F2
-**Ruta:** `/` (solo ADMIN). Para `ATHLETE`/`COACH`, `/` redirige a `/classes?from=<hoy>`.
+**Ruta:** `/` (solo ADMIN). Para `ATHLETE`/`COACH`, `/` redirige a `/inicio` (F9).
 
 > El hub «Administración» en `/admin` y sus subvistas pertenecen a F7. El enlace del menú «Panel general» apunta a `/` y lo resuelve esta feature; F7 no duplica este panel.
 
@@ -34,8 +34,8 @@ El diseño muestra un **panel general administrativo**, no un dashboard de atlet
 | Actor | Acceso |
 |-------|--------|
 | `ADMIN` | Panel general completo |
-| `COACH` | `/` redirige a `/classes` (los endpoints `/users` y `/memberships` son exclusivos de ADMIN) |
-| `ATHLETE` | `/` redirige a `/classes` |
+| `COACH` | `/` redirige a `/inicio`; no consulta endpoints administrativos |
+| `ATHLETE` | `/` redirige a `/inicio` |
 
 La autoridad la tiene el backend: los guards de rol viven en el cliente HTTP y en los `RolesGuard` de `box-core`. El chequeo de rol en la página es solo UX. El alcance de COACH en el menú administrativo queda pendiente de confirmación; en v1 no ve esos enlaces.
 
@@ -45,7 +45,7 @@ La autoridad la tiene el backend: los guards de rol viven en el cliente HTTP y e
 
 | ID | Regla |
 |----|-------|
-| RN-FE-DASH-01 | `app/(app)/page.tsx` verifica `requireUser()`: si `role !== 'ADMIN'`, `redirect('/classes?from=<hoy>')`. |
+| RN-FE-DASH-01 | `app/(app)/page.tsx` resuelve el rol: muestra el panel a ADMIN y redirige ATHLETE/COACH a `/inicio` (F9). |
 | RN-FE-DASH-02 | El panel solo se monta para `ADMIN`. Un `401` redirige a `/login`; un `403` del backend se trata como acceso restringido, no como un shuffle silencioso. |
 | RN-FE-DASH-03 | Los contadores `148` y `18 membresías` se derivan de `meta.total`, nunca de `data.length` paginado. |
 | RN-FE-DASH-04 | Las métricas sin fuente (`86`, `72%`, `76%`, `10:12`) se omiten del DOM; no se muestra `—` ni un número inventado. |

@@ -67,6 +67,7 @@ Reglas del cliente:
 | `GET` | `/memberships` | ADMIN | Membresías ADMIN | Listado y filtros |
 | `POST` | `/memberships` | ADMIN | Membresías ADMIN | `Registrar pago` |
 | `PATCH` | `/memberships/:membership_id/status` | ADMIN | Membresías ADMIN | Congelar, reactivar o cancelar |
+| `GET` | `/plan-requests` | ADMIN | Membresías ADMIN | Consultar solicitudes de planes pendientes |
 | `GET/POST/PATCH/DELETE` | `/plans` y `/plans/:plan_id` | ADMIN | Planes (F8) | Contrato detallado en [`plans/api.md`](../plans/api.md) |
 
 > `GET /memberships/me` pertenece a F4. F7 no lo consume en la subvista administrativa.
@@ -470,6 +471,44 @@ Body: `{ "status": "ACTIVE" | "FROZEN" | "CANCELLED" }`.
 
 Errores: `VALIDATION_ERROR` (400), `AUTH_*` (401), `AUTH_FORBIDDEN` (403), `MEMBERSHIP_NOT_FOUND` (404), `MEMBERSHIP_INVALID_TRANSITION` (409).
 
+### 6.4 `GET /plan-requests` — solicitudes pendientes
+
+Solo ADMIN. Consulta paginada, ordenada por `created_at DESC`; `page` default `1`, `limit` default `20` y máximo `100`.
+
+```ts
+type PlanRequestResponse = {
+  request_id: string
+  user_id: string
+  plan_id: string
+  plan_name: string
+  requested_amount: number
+  requested_duration_days: number
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+  membership_id: string | null
+  created_at: string // ISO-8601 UTC
+}
+```
+
+La respuesta se envuelve en `success` / `data` / `meta`. Para ordenar y paginar ambas fuentes en una sola tabla, la UI recorre las páginas de membresías y solicitudes con `limit=100` y calcula la paginación combinada. Resuelve el nombre del solicitante con `GET /users/:user_id` y usa el importe y duración snapshot, no los datos actuales del catálogo. El filtro `Pendiente` muestra solo solicitudes pendientes.
+
+Errores: `VALIDATION_ERROR` (400), `AUTH_*` (401), `AUTH_FORBIDDEN` (403), `RATE_LIMITED` (429) e `INTERNAL_ERROR` (500).
+
+### 6.5 `POST /plan-requests/:request_id/confirm-payment`
+
+Solo ADMIN. El modal permite elegir el método de pago y la fecha de inicio. El backend usa el importe/nombre/duración guardados en la solicitud, calcula la fecha final inclusiva, crea la membresía y cambia el estado de la solicitud a `APPROVED` en una única transacción. Respuesta `201`: `PlanRequestResponse` con `membership_id`.
+
+```ts
+type ConfirmPlanRequestPaymentRequest = {
+  start_date: string // YYYY-MM-DD
+  payment_method: 'CASH' | 'TRANSFER' | 'CREDIT_CARD'
+  notes?: string
+}
+```
+
+La UI envía `Idempotency-Key` y refresca la tabla al completar. La transición condicional en base de datos evita membresías duplicadas si dos ADMIN confirman a la vez.
+
+Errores: `VALIDATION_ERROR` (400), `AUTH_*` (401), `AUTH_FORBIDDEN` (403), `PLAN_REQUEST_NOT_FOUND` (404), `PLAN_REQUEST_NOT_PENDING` o `IDEMPOTENCY_CONFLICT` (409), `RATE_LIMITED` (429) e `INTERNAL_ERROR` (500).
+
 ---
 
 ## 7. Errores globales y revalidación
@@ -479,8 +518,8 @@ Errores: `VALIDATION_ERROR` (400), `AUTH_*` (401), `AUTH_FORBIDDEN` (403), `MEMB
 | Sesión inválida | `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED` | Limpiar cookie y `redirect('/login')` |
 | Usuario inactivo | `AUTH_USER_INACTIVE` | Pantalla de cuenta inactiva |
 | Sin permisos | `AUTH_FORBIDDEN`, `USER_ROLE_NOT_ALLOWED` | «Acceso restringido»; no redirect a login |
-| No encontrado | `USER_NOT_FOUND`, `WOD_NOT_FOUND`, `BOOKING_NOT_FOUND`, `MEMBERSHIP_NOT_FOUND` | Quitar fila o cerrar detalle y refrescar |
-| Conflicto | `USER_EMAIL_TAKEN`, `BOOKING_ALREADY_CANCELLED`, `WOD_ALREADY_STARTED`, `WOD_CAPACITY_BELOW_BOOKINGS`, `MEMBERSHIP_INVALID_TRANSITION`, `IDEMPOTENCY_CONFLICT` | Acción específica por pantalla |
+| No encontrado | `USER_NOT_FOUND`, `WOD_NOT_FOUND`, `BOOKING_NOT_FOUND`, `MEMBERSHIP_NOT_FOUND`, `PLAN_REQUEST_NOT_FOUND` | Quitar fila o cerrar detalle y refrescar |
+| Conflicto | `USER_EMAIL_TAKEN`, `BOOKING_ALREADY_CANCELLED`, `WOD_ALREADY_STARTED`, `WOD_CAPACITY_BELOW_BOOKINGS`, `MEMBERSHIP_INVALID_TRANSITION`, `PLAN_REQUEST_NOT_PENDING`, `IDEMPOTENCY_CONFLICT` | Acción específica por pantalla |
 | Validación / regla de negocio | `VALIDATION_ERROR` (incluye rango > 31 días), `WOD_INVALID_TIME_RANGE`, `WOD_START_IN_PAST`, `WOD_COACH_INVALID`, `MEMBERSHIP_INVALID_PERIOD` | Mensaje en el campo correspondiente; `MEMBERSHIP_INVALID_AMOUNT` se maneja solo como defensa |
 | Límite | `RATE_LIMITED` | Deshabilitar acción y mostrar `Retry-After` |
 | Caída del servicio | `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE` | `role="alert"` con `request_id` y «Reintentar» |
@@ -495,7 +534,7 @@ Tras cualquier escritura exitosa: `router.refresh()`. Como las lecturas son `no-
 - Presentación: `Intl.DateTimeFormat('es-PY', { timeZone: 'America/Asuncion', ... })` mediante los helpers de F6.
 - `from`/`to` de WODs se calculan en `America/Asuncion` y se convierten a UTC antes de enviarlos. `to` es exclusivo, así que la agenda semanal envía el sábado `00:00` como `to`.
 - `from`/`to` de membresías filtran `end_date` de forma inclusiva, no la fecha de pago.
-- `Idempotency-Key`: el backend la trata como opcional en `POST /memberships`; F7 la envía siempre para deduplicar. `POST /bookings` no se usa en F7 (solo se cancelan reservas).
+- `Idempotency-Key`: el backend la trata como opcional en `POST /memberships` y `POST /plan-requests/:request_id/confirm-payment`; F7 la envía siempre. La aprobación además se protege con transición condicional en base de datos. `POST /bookings` no se usa en F7 (solo se cancelan reservas).
 - `POST /users/register` es `@OptionalAuth()`: un token expirado adjunto provoca 401. El cliente de F7 no debe reenviar la cookie de sesión en esa llamada, o debe renovarla antes.
 - RBAC real: solo son ADMIN-only `GET /users`, `GET /users/:id`, `DELETE /wods/:id` y `GET/POST/PATCH /memberships`. `GET /wods`, `GET /wods/:id` y `GET /bookings/me` están disponibles para cualquier usuario autenticado. El bloqueo de F7 para ATHLETE es del layout, no un 403 universal del backend.
 - Pendiente de confirmar: origen de «Sala principal», taxonomía de «Tipo: todos», destino de «Ver vencidas» y correspondencia entre iniciales y nombres del OCR.
