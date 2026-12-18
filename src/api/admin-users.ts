@@ -1,5 +1,5 @@
 import { apiRequest } from '@/api/client'
-import type { Role, UserItem } from '@/types/api'
+import type { InviteUserResponse, Role, UserItem } from '@/types/api'
 
 export type ListUsersParams = {
   page?: number
@@ -11,11 +11,10 @@ export type ListUsersParams = {
   order?: 'asc' | 'desc'
 }
 
-export type RegisterUserPayload = {
+export type InviteUserPayload = {
   email: string
-  password: string
   full_name: string
-  phone?: string
+  phone: string
   emergency_contact?: string
   role?: Role
 }
@@ -49,8 +48,8 @@ export async function resolveUserNames(
   return Object.fromEntries(names)
 }
 
-export async function registerUser(token: string, payload: RegisterUserPayload) {
-  const { data } = await apiRequest<UserItem>('/users/register', {
+export async function inviteUser(token: string, payload: InviteUserPayload) {
+  const { data } = await apiRequest<InviteUserResponse>('/users/invitations', {
     method: 'POST',
     token,
     body: payload,

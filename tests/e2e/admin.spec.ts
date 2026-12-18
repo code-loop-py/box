@@ -336,15 +336,16 @@ async function openSidebarIfNeeded(page: Page) {
 }
 
 /**
- * El alta de usuarios comparte el límite público de 3 registros por minuto: si
- * otra suite consumió la ventana, el diálogo queda abierto con un 429. Se
- * espera `Retry-After` y se repite el submit sin cambiar los datos.
+ * El alta de usuarios es por invitación (solo ADMIN) y el diálogo permanece
+ * abierto con la confirmación. Si otra suite consumió la ventana del límite,
+ * se espera `Retry-After` y se repite el submit sin cambiar los datos.
  */
 async function submitNewUser(page: Page, dialog: Locator) {
   for (let attempt = 0; ; attempt += 1) {
     const responsePromise = page.waitForResponse(
       (response) =>
-        response.url().includes('/users/register') && response.request().method() === 'POST',
+        response.url().includes('/users/invitations') &&
+        response.request().method() === 'POST',
     )
     await dialog.getByRole('button', { name: 'Crear usuario' }).click()
     const response = await responsePromise
@@ -557,10 +558,22 @@ test.describe('F7 · Administración', () => {
     const dialog = page.getByRole('dialog', { name: '+ Nuevo usuario' })
     await dialog.getByLabel('Nombre completo').fill(fullName)
     await dialog.getByLabel('Email').fill(email)
-    await dialog.getByLabel('Contraseña').fill(PASSWORD)
+    await dialog.getByLabel('Teléfono').fill('+595981123456')
     await dialog.getByRole('combobox', { name: 'Rol' }).click()
     await page.getByRole('option', { name: 'Entrenador' }).click()
     await submitNewUser(page, dialog)
+
+    const status = dialog.getByRole('status')
+    await expect(status).toContainText('Usuario creado')
+    await expect(status).toContainText('Invitación por WhatsApp')
+    const whatsappLink = status.getByRole('link', {
+      name: `Enviar invitación por WhatsApp a ${fullName}`,
+    })
+    await expect(whatsappLink).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=/)
+    await expect(
+      status.getByRole('link', { name: 'Abrir link de activación' }),
+    ).toHaveAttribute('href', /\/activar-cuenta\//)
+    await status.getByRole('button', { name: 'Cerrar' }).click()
     await expect(dialog).toHaveCount(0)
 
     const after = (await page.context().cookies(BASE)).find(
@@ -581,7 +594,7 @@ test.describe('F7 · Administración', () => {
     const duplicate = page.getByRole('dialog', { name: '+ Nuevo usuario' })
     await duplicate.getByLabel('Nombre completo').fill(`${PREFIX} Duplicado`)
     await duplicate.getByLabel('Email').fill(email)
-    await duplicate.getByLabel('Contraseña').fill(PASSWORD)
+    await duplicate.getByLabel('Teléfono').fill('+595981123456')
     await submitNewUser(page, duplicate)
 
     await expect(duplicate.getByRole('alert')).toContainText('Ya existe un usuario con ese email.')

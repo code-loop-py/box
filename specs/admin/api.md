@@ -2,7 +2,7 @@
 
 **Contratos backend:** [`users/api.md`](../../../box-core/specs/users/api.md), [`wods/api.md`](../../../box-core/specs/wods/api.md), [`bookings/api.md`](../../../box-core/specs/bookings/api.md) y [`memberships/api.md`](../../../box-core/specs/memberships/api.md)
 **Base URL:** `/api/v1`
-**Autenticación:** JWT Bearer en todos los endpoints. `POST /users/register` es público en el contrato, pero F7 lo llama con token ADMIN para poder enviar `role`.
+**Autenticación:** JWT Bearer en todos los endpoints. El alta de usuarios de F7 usa `POST /users/invitations` con token ADMIN; `POST /users/register` queda para el registro público con contraseña.
 
 ---
 
@@ -53,7 +53,7 @@ Reglas del cliente:
 |--------|------|-----|-------------|-----|
 | `GET` | `/users` | ADMIN | Usuarios / hub | Listado, métricas y selector de coaches |
 | `GET` | `/users/:user_id` | ADMIN | Usuarios | Detalle opcional de una persona |
-| `POST` | `/users/register` | Público / ADMIN | Usuarios | `+ Nuevo`; F7 envía `role` |
+| `POST` | `/users/invitations` | ADMIN | Usuarios | `+ Nuevo`; crea usuario y devuelve `wa.me` |
 | `PATCH` | `/users/:user_id` | ADMIN | Usuarios | `Editar`: datos personales, rol y estado |
 | `DELETE` | `/users/:user_id` | ADMIN | Usuarios | `Eliminar`: baja lógica (`is_active = false`) |
 | `GET` | `/users/me` | Todos | Shell F2 | Perfil del administrador; F7 no lo vuelve a pedir |
@@ -148,22 +148,33 @@ No se aplica `is_active` en estas cuatro consultas salvo confirmación del dise�
 - Response `200`: el mismo `UserResponseDto`.
 - Errores: `VALIDATION_ERROR` (400), `AUTH_*` (401), `AUTH_FORBIDDEN` (403), `USER_NOT_FOUND` (404).
 
-### 3.3 `POST /users/register` desde ADMIN
+### 3.3 `POST /users/invitations` desde ADMIN
 
 #### Request
 
 ```ts
-type RegisterUserRequest = {
+type InviteUserRequest = {
   email: string
-  password: string       // 10–72, ≥ 1 letra y ≥ 1 dígito
   full_name: string      // 2–150
-  phone?: string         // E.164 o 7–15 dígitos
+  phone: string          // E.164 o 7–15 dígitos; destinatario del wa.me
   emergency_contact?: string
-  role?: 'ATHLETE' | 'COACH' | 'ADMIN' // solo se envía cuando el emisor es ADMIN
+  role?: 'ATHLETE' | 'COACH' | 'ADMIN'
 }
 ```
 
-Headers: `Content-Type: application/json` y, desde F7, `Authorization: Bearer <token>`. Respuesta `201`: el `UserResponseDto` creado. **No emite token**: el flujo es alta → refresco del listado, sin login automático.
+Headers: `Content-Type: application/json` y `Authorization: Bearer <token>`. Respuesta `201`:
+
+```ts
+type InviteUserResponse = {
+  user: UserItem                 // must_set_password = true en el backend
+  invitation: {
+    whatsapp_url: string         // https://wa.me/...?text=<link de activación>
+    expires_at: string
+  }
+}
+```
+
+El modal de `+ Nuevo` no se cierra solo: muestra un icono discreto de WhatsApp que abre `invitation.whatsapp_url` en una pestaña nueva. El atleta define su contraseña en `/activar-cuenta/[token]` (ver `specs/auth/spec.md`). **No emite token** al ADMIN ni inicia sesión como el usuario creado.
 
 #### Errores
 
@@ -535,7 +546,7 @@ Tras cualquier escritura exitosa: `router.refresh()`. Como las lecturas son `no-
 - `from`/`to` de WODs se calculan en `America/Asuncion` y se convierten a UTC antes de enviarlos. `to` es exclusivo, así que la agenda semanal envía el sábado `00:00` como `to`.
 - `from`/`to` de membresías filtran `end_date` de forma inclusiva, no la fecha de pago.
 - `Idempotency-Key`: el backend la trata como opcional en `POST /memberships` y `POST /plan-requests/:request_id/confirm-payment`; F7 la envía siempre. La aprobación además se protege con transición condicional en base de datos. `POST /bookings` no se usa en F7 (solo se cancelan reservas).
-- `POST /users/register` es `@OptionalAuth()`: un token expirado adjunto provoca 401. El cliente de F7 no debe reenviar la cookie de sesión en esa llamada, o debe renovarla antes.
+- `POST /users/invitations` exige token ADMIN. El actor se toma de la cookie de sesión; un token expirado provoca 401 y debe renovarse antes de reintentar.
 - RBAC real: solo son ADMIN-only `GET /users`, `GET /users/:id`, `DELETE /wods/:id` y `GET/POST/PATCH /memberships`. `GET /wods`, `GET /wods/:id` y `GET /bookings/me` están disponibles para cualquier usuario autenticado. El bloqueo de F7 para ATHLETE es del layout, no un 403 universal del backend.
 - Pendiente de confirmar: origen de «Sala principal», taxonomía de «Tipo: todos», destino de «Ver vencidas» y correspondencia entre iniciales y nombres del OCR.
 - Las métricas de membresías ya tienen semántica definida y no dependen de un endpoint nuevo: se calculan en la UI desde el listado filtrado.

@@ -126,6 +126,10 @@ describe('FilterDate', () => {
     const currentYear = new Date().getFullYear()
     const dateLabel = (year: number, month: number, day: number) =>
       format(new Date(year, month, day), 'PPPP', { locale: es })
+    const dayButton = (year: number, month: number, day: number) =>
+      screen.getByRole('button', {
+        name: new RegExp(`^${dateLabel(year, month, day)}`),
+      })
     render(
       <Filters>
         <FilterDate
@@ -143,19 +147,14 @@ describe('FilterDate', () => {
     expect(previousMonth.closest('nav')).toBe(nextMonth.closest('nav'))
 
     fireEvent.click(previousMonth)
-    expect(
-      screen.getByRole('button', { name: dateLabel(currentYear - 1, 11, 1) }),
-    ).toBeInTheDocument()
+    expect(dayButton(currentYear - 1, 11, 1)).toBeInTheDocument()
 
     fireEvent.click(nextMonth)
-    expect(
-      screen.getByRole('button', { name: dateLabel(currentYear, 0, 1) }),
-    ).toBeInTheDocument()
+    // El día seleccionado incluye ", seleccionado" en su nombre accesible.
+    expect(dayButton(currentYear, 0, 1)).toBeInTheDocument()
 
     fireEvent.click(nextMonth)
-    expect(
-      screen.getByRole('button', { name: dateLabel(currentYear, 1, 1) }),
-    ).toBeInTheDocument()
+    expect(dayButton(currentYear, 1, 1)).toBeInTheDocument()
   })
 
   it('aplica el rango en una sola navegación después de completar ambas fechas', () => {

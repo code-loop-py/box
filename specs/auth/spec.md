@@ -15,7 +15,7 @@
 | RF-FE-01 | Formulario de login | Derivado del diseño (usuario «Lucía», rol `Atleta`) |
 | RF-FE-02 | `proxy.ts` + cookie de sesión | Derivado del RFC / API del backend |
 
-**No incluye:** registro público, recuperación de contraseña, refresh token, 2FA, logout con revocación (v1 solo descarta la cookie).
+**No incluye:** registro público con contraseña, recuperación de contraseña, refresh token, 2FA, logout con revocación (v1 solo descarta la cookie). La activación desde invitación vive en `/activar-cuenta/[token]`.
 
 ---
 
@@ -44,6 +44,7 @@
 | RN-FE-AUTH-09 | Después de login se llama a `GET /users/me` para hidratar nombre, email y rol del header. |
 | RN-FE-AUTH-10 | El botón «Cerrar sesión» elimina la cookie y vuelve a `/login`. No revoca el JWT en el servidor (fuera de alcance). |
 | RN-FE-AUTH-11 | Si el usuario ya autenticado visita `/login`, se redirige a `/`. |
+| RN-FE-AUTH-12 | `/activar-cuenta/[token]` es pública: valida el link con `GET /auth/invitations/:token`, pide la contraseña dos veces y la define con `POST /auth/invitations/:token/accept`. Éxito → guarda el JWT y entra al portal. |
 
 ---
 
@@ -66,7 +67,7 @@
 
 ```
 proxy.ts
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|login).*)']
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|login|activar-cuenta).*)']
   si no hay cookie box_session -> NextResponse.redirect('/login?next=...')
   si hay cookie -> NextResponse.next()
 ```
