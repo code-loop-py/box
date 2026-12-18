@@ -1,6 +1,6 @@
 import { ApiError } from '@/api/client'
 import { cancelWod, createWod, updateWod } from '@/api/admin-wods'
-import { deleteUser, registerUser, updateUser } from '@/api/admin-users'
+import { deleteUser, inviteUser, updateUser } from '@/api/admin-users'
 import { cancelBooking as removeBooking } from '@/api/admin-bookings'
 import {
   createPlan,
@@ -22,11 +22,10 @@ import type { ActionResult, CreatePlanPayload, UpdatePlanPayload } from '@/types
 
 type MembershipStatusValue = 'ACTIVE' | 'FROZEN' | 'CANCELLED'
 
-type CreateUserInput = {
+type InviteUserInput = {
   email: string
-  password: string
   full_name: string
-  phone?: string
+  phone: string
   emergency_contact?: string
   role?: 'ATHLETE' | 'COACH' | 'ADMIN'
 }
@@ -60,10 +59,10 @@ type CreateMembershipInput = {
   notes?: string
 }
 
-async function run(
-  action: (token: string) => Promise<unknown>,
-  describeSuccess?: (data: unknown) => string,
-): Promise<ActionResult> {
+async function run<T>(
+  action: (token: string) => Promise<T>,
+  describeSuccess?: (data: T) => string,
+): Promise<ActionResult<T>> {
   const token = getClientToken()
   if (!token) {
     return actionFailure('AUTH_TOKEN_MISSING', getErrorMessage('AUTH_TOKEN_MISSING'))
@@ -71,7 +70,7 @@ async function run(
   try {
     const data = await action(token)
     notifyDataChange()
-    return { ok: true, ...(describeSuccess ? { message: describeSuccess(data) } : {}) }
+    return { ok: true, data, ...(describeSuccess ? { message: describeSuccess(data) } : {}) }
   } catch (error) {
     if (error instanceof ApiError) {
       return actionFailure(
@@ -85,9 +84,8 @@ async function run(
   }
 }
 
-export async function createUserAction(input: CreateUserInput) {
-  // `@OptionalAuth()` en el backend: un token vencido adjunto produce 401.
-  return run((token) => registerUser(token, input))
+export async function inviteUserAction(input: InviteUserInput) {
+  return run((token) => inviteUser(token, input))
 }
 
 export async function updateUserAction(userId: string, input: UpdateUserInput) {

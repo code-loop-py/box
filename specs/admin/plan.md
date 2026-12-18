@@ -64,7 +64,7 @@ tests/e2e/admin.spec.ts
 
 ### 2.2 Gestión de usuarios
 
-- [x] `src/api/admin-users.ts`: `listUsers()`, `getUserById()` y `registerUser()` con `cache: 'no-store'` y manejo de envelope.
+- [x] `src/api/admin-users.ts`: `listUsers()`, `getUserById()`, `resolveUserNames()` e `inviteUser()` con `cache: 'no-store'` y manejo de envelope.
 - [x] `UserMetrics` ejecuta las cuatro consultas `GET /users?limit=1` en paralelo y pinta `156 Todos`, `148 Atletas`, `6 Entrenadores`, `2 Administradores` desde `meta.total`.
 - [x] `UserTable` muestra nombre, email, rol, «Alta» con `Hoy, 09:12`, estado activo y paginación «siguiente» desde `meta.total_pages`.
 - [x] `CreateUserForm` se abre desde `+ Nuevo`, envía `role` con `POST /users/register`, no inicia sesión y refresca el listado tras `201`.

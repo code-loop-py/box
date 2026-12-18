@@ -22,6 +22,8 @@ const MESSAGES: Record<string, string> = {
   AUTH_TOKEN_EXPIRED: 'Tu sesión venció. Iniciá sesión nuevamente.',
   AUTH_USER_INACTIVE: 'Tu cuenta está inactiva.',
   AUTH_FORBIDDEN: 'No tenés permisos para realizar esta acción.',
+  AUTH_INVITATION_INVALID: 'El link no es válido o ya fue usado.',
+  AUTH_INVITATION_EXPIRED: 'El link venció. Pedí uno nuevo al administrador.',
   USER_EMAIL_TAKEN: 'Ya existe un usuario con ese email.',
   USER_NOT_FOUND: 'No encontramos ese usuario.',
   USER_ROLE_NOT_ALLOWED: 'No podés asignar ese rol.',
@@ -73,12 +75,12 @@ export function detailsToFields(details: ApiErrorDetail[] = []): Record<string, 
   }, {})
 }
 
-export function actionFailure(
+export function actionFailure<T = unknown>(
   code: string,
   message: string,
   requestId?: string,
   details?: ApiErrorDetail[],
-): ActionResult {
+): ActionResult<T> {
   return {
     ok: false,
     code,

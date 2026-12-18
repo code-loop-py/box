@@ -66,6 +66,23 @@ export interface CurrentUser {
 
 export type UserItem = CurrentUser
 
+export interface InvitationDelivery {
+  /** Link wa.me con el mensaje pre-cargado que abre el icono de WhatsApp. */
+  whatsapp_url: string
+  expires_at: string
+}
+
+export interface InviteUserResponse {
+  user: UserItem
+  invitation: InvitationDelivery
+}
+
+export interface InvitationInfo {
+  email: string
+  full_name: string
+  expires_at: string
+}
+
 export interface Wod {
   wod_id: string
   coach_id: string | null
