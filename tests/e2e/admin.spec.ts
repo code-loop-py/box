@@ -572,7 +572,7 @@ test.describe('F7 · Administración', () => {
     await expect(whatsappLink).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=/)
     await expect(
       status.getByRole('link', { name: 'Abrir link de activación' }),
-    ).toHaveAttribute('href', /\/activar-cuenta\//)
+    ).toHaveCount(0)
     await status.getByRole('button', { name: 'Cerrar' }).click()
     await expect(dialog).toHaveCount(0)
 

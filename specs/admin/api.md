@@ -174,7 +174,7 @@ type InviteUserResponse = {
 }
 ```
 
-El modal de `+ Nuevo` no se cierra solo: muestra un icono discreto de WhatsApp que abre `invitation.whatsapp_url` en una pestaña nueva. El atleta define su contraseña en `/activar-cuenta/[token]` (ver `specs/auth/spec.md`). **No emite token** al ADMIN ni inicia sesión como el usuario creado.
+El modal de `+ Nuevo` no se cierra solo: muestra un icono discreto de WhatsApp que abre `invitation.whatsapp_url` en una pestaña nueva y no muestra un segundo hipervínculo reconstruido en el cliente. El texto de `invitation.whatsapp_url` debe contener el link público de activación generado por el backend desde `FRONTEND_BASE_URL`. El atleta define su contraseña en `/activar-cuenta/[token]` (ver `specs/auth/spec.md`). **No emite token** al ADMIN ni inicia sesión como el usuario creado.
 
 #### Errores
 

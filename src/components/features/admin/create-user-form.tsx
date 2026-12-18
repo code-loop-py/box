@@ -1,6 +1,5 @@
 'use client'
 
-import { ExternalLink as ExternalLinkIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { inviteUserAction } from '@/actions/admin'
@@ -75,10 +74,6 @@ export function CreateUserForm({ open, onClose }: { open: boolean; onClose: () =
     setCreated(result.data ?? null)
   }
 
-  const activationUrl = created
-    ? activationUrlFromWhatsappUrl(created.invitation.whatsapp_url)
-    : null
-
   if (created) {
     return (
       <Modal open={open} title="+ Nuevo usuario" onClose={handleSuccessClose}>
@@ -100,17 +95,6 @@ export function CreateUserForm({ open, onClose }: { open: boolean; onClose: () =
                 )}
                 .
               </p>
-              {activationUrl && (
-                <a
-                  href={activationUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 text-xs text-brand hover:underline"
-                >
-                  Abrir link de activación
-                  <ExternalLinkIcon className="size-3" />
-                </a>
-              )}
             </div>
             <a
               href={created.invitation.whatsapp_url}
@@ -223,20 +207,6 @@ function Field({
       {error && <span className="mt-1 block text-xs text-red-700">{error}</span>}
     </label>
   )
-}
-
-/** Extrae la URL de activación del texto pre-cargado en el link `wa.me`. */
-function activationUrlFromWhatsappUrl(whatsappUrl: string): string | null {
-  try {
-    const text = new URL(whatsappUrl).searchParams.get('text') ?? ''
-    return (
-      text
-        .match(/https?:\/\/[^\s]+/)?.[0]
-        .replace(/[.,;:)]+$/, '') ?? null
-    )
-  } catch {
-    return null
-  }
 }
 
 function WhatsAppIcon({ className }: { className?: string }) {
