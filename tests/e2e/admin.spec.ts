@@ -556,6 +556,7 @@ test.describe('F7 · Administración', () => {
 
     await page.getByRole('button', { name: '+ Nuevo' }).click()
     const dialog = page.getByRole('dialog', { name: '+ Nuevo usuario' })
+    await expect(dialog.getByLabel('Teléfono')).toHaveAttribute('required', '')
     await dialog.getByLabel('Nombre completo').fill(fullName)
     await dialog.getByLabel('Email').fill(email)
     await dialog.getByLabel('Teléfono').fill('+595981123456')

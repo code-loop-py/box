@@ -156,13 +156,13 @@ No se aplica `is_active` en estas cuatro consultas salvo confirmación del dise�
 type InviteUserRequest = {
   email: string
   full_name: string      // 2–150
-  phone: string          // E.164 o 7–15 dígitos; destinatario del wa.me
+  phone: string          // requerido; E.164 o 7–15 dígitos; destinatario del wa.me
   emergency_contact?: string
   role?: 'ATHLETE' | 'COACH' | 'ADMIN'
 }
 ```
 
-Headers: `Content-Type: application/json` y `Authorization: Bearer <token>`. Respuesta `201`:
+Headers: `Content-Type: application/json` y `Authorization: Bearer <token>`. `phone` es obligatorio: no se permite crear una invitación sin número de WhatsApp. Respuesta `201`:
 
 ```ts
 type InviteUserResponse = {
