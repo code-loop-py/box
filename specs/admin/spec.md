@@ -30,7 +30,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | `El motor del box.` | Subtítulo |
 | `Gestioná atletas, entrenadores y administradores desde un mismo lugar.` | Copy descriptivo |
 | `156 Todos`, `148 Atletas`, `6 Entrenadores`, `2 Administradores` | Métricas desde `meta.total` de `GET /users` (RN-FE-ADM-05 y 06). Estos rótulos sí se leyeron con fiabilidad. |
-| `+ Nuevo` | Alta de usuario con `POST /users/register` enviando `role` (RN-FE-ADM-07) |
+| `+ Nuevo` | Alta de usuario por invitación con `POST /users/invitations`, teléfono requerido para WhatsApp y `role` (RN-FE-ADM-07) |
 | `Sofía Ríos`, `Bruno Méndez`, `Diego Castro`, `Camila Ruiz`, `Martín Vega`, `Valentina Paz`, `Molina` | Filas de ejemplo del diseño. `Molina` se normaliza a `Carolina Molina` por coincidencia con la coach de la agenda; confirmar. |
 | `Atleta` / `Administrador` | Etiquetas visuales de `role` |
 | `Ver vencidas` | Enlace a `/admin/memberships?status=EXPIRED` como **hipótesis** (TODO) |
@@ -98,7 +98,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | RN-FE-ADM-04 | Toda lectura autenticada usa el cliente HTTP único con `cache: 'no-store'`. Ningún componente llama a `fetch` directo contra la API. |
 | RN-FE-ADM-05 | La tabla de usuarios es paginada en servidor y pide `is_active=true`: `page` ≥ 1, `limit` 1–100, `q` 1–100, `sort` ∈ `created_at`/`full_name`/`email` y `order` ∈ `asc`/`desc`. El total de páginas sale de `meta.total_pages`; nunca de `data.length`. |
 | RN-FE-ADM-06 | Las métricas de usuarios se obtienen con `GET /users?limit=1&is_active=true` más tres consultas con `role=ATHLETE`, `role=COACH` y `role=ADMIN`, usando `meta.total` de cada una. Sólo se cuentan usuarios activos. `COACH` se etiqueta «Entrenadores». |
-| RN-FE-ADM-07 | `+ Nuevo` abre un diálogo con `POST /users/register`. Siendo ADMIN se envía `role`; el registro no emite token, por lo que no se inicia sesión ni se redirige al dashboard. Tras `201` se refresca el listado. |
+| RN-FE-ADM-07 | `+ Nuevo` abre un diálogo con `POST /users/invitations`. El campo `phone` es obligatorio y se usa como destinatario del WhatsApp; el backend envía el link público de activación. Se puede elegir `role`; el registro no inicia sesión con el usuario creado. Tras `201` se muestra la confirmación de invitación sin cerrar el diálogo automáticamente. |
 | RN-FE-ADM-08 | Errores de alta mapeados por `error.code`: `USER_EMAIL_TAKEN` marca el campo `email`; `VALIDATION_ERROR` usa `error.details[].field`; `USER_ROLE_NOT_ALLOWED` y `AUTH_FORBIDDEN` muestran acceso restringido; `RATE_LIMITED` respeta `Retry-After`. |
 | RN-FE-ADM-32 | La columna `Acciones` ofrece `Editar` y `Eliminar` por fila; no hay columna `Estado`. `Editar` abre un diálogo precargado con nombre, teléfono, contacto y rol; `email` queda solo lectura. Tras guardar se refresca el listado conservando filtros y página. |
 | RN-FE-ADM-33 | `Eliminar` pide confirmación y ejecuta una baja lógica (`is_active = false`); la fila desaparece del listado porque sólo se consultan activos. En la fila del ADMIN en sesión, el mismo diálogo explica que no puede darse de baja a sí mismo y no ofrece la acción destructiva. Un ADMIN tampoco puede cambiar su propio rol. |
@@ -125,7 +125,7 @@ F7 reúne las pantallas administrativas recuperadas por OCR de las capturas de `
 | RN-FE-ADM-28 | El formulario de pago no acepta `amount_paid` del usuario; muestra `final_price` del plan activo y el backend vuelve a resolver el plan al registrar. `MEMBERSHIP_INVALID_AMOUNT` (422) se muestra como error general defensivo. |
 | RN-FE-ADM-29 | La paginación considera `meta.total_pages === 0` como lista vacía y deshabilita «siguiente» cuando `page >= meta.total_pages`; nunca asume un mínimo de una página. |
 | RN-FE-ADM-30 | `to` en `GET /wods` es exclusivo. La agenda lunes → viernes envía el sábado `00:00` de `America/Asuncion` como `to`; un rango > 31 días se trata como 400 `VALIDATION_ERROR` con `details[].field === 'to'` y `rule === 'range'`. |
-| RN-FE-ADM-31 | `POST /users/register` usa `@OptionalAuth()`: F7 no adjunta un token expirado en esa llamada. Si la sesión del administrador no es válida, se renueva antes de dar de alta o se muestra el error de sesión, sin reintentar con el token vencido. |
+| RN-FE-ADM-31 | `POST /users/invitations` exige JWT de `ADMIN`. Si la sesión no es válida, se renueva antes de crear la invitación o se muestra el error de sesión, sin reintentar con el token vencido. |
 | RN-FE-ADM-35 | `/admin/memberships` combina membresías y solicitudes pendientes en una única tabla paginada. Las solicitudes se distinguen con el estado `Pendiente`, muestran el importe snapshot y la fecha de solicitud; el filtro de estado `Pendiente` permite verlas solas. No ofrece aprobar/rechazar ni registra pagos o membresías. |
 
 > Errata corregida: el OCR leyó `Molina` de forma aislada en el listado de usuarios; se propone `Carolina Molina` por el coach del mismo diseño, marcado como pendiente de confirmación en §6.
@@ -231,13 +231,19 @@ Escenario: Gestión de usuarios con métricas y paginación
 
 Escenario: Alta de usuario con rol desde ADMIN
   Dado el diálogo "+ Nuevo" abierto
-  Cuando registra un usuario con role "COACH"
-  Entonces se envía POST /users/register con el campo role
-  Y tras 201 se refresca el listado
+  Cuando registra un usuario con phone "+595981123456" y role "COACH"
+  Entonces se envía POST /users/invitations con phone y role
+  Y tras 201 muestra el link de invitación por WhatsApp
   Y no se inicia sesión con el usuario creado
 
+Escenario: Alta sin teléfono
+  Dado el diálogo "+ Nuevo" abierto
+  Cuando intenta enviar el formulario sin completar phone
+  Entonces la validación local impide el envío
+  Y no se llama a POST /users/invitations
+
 Escenario: Email duplicado en el alta
-  Dado que /users/register responde 409 con USER_EMAIL_TAKEN
+  Dado que /users/invitations responde 409 con USER_EMAIL_TAKEN
   Cuando se envía el formulario
   Entonces se marca el campo email como inválido
   Y se muestra el request_id para soporte
@@ -309,14 +315,14 @@ Escenario: Usuario sin rol ADMIN
 
 | Pantalla | Endpoints | Archivo de contrato |
 |----------|-----------|---------------------|
-| Usuarios | `GET /users`, `GET /users/:id`, `POST /users/register`, `PATCH /users/:id`, `DELETE /users/:id` | `box-core/specs/users/api.md` |
+| Usuarios | `GET /users`, `GET /users/:id`, `POST /users/invitations`, `PATCH /users/:id`, `DELETE /users/:id` | `box-core/specs/users/api.md` |
 | Agenda | `GET /wods`, `GET /users?is_active=true`, `POST /wods`, `PATCH /wods/:id`, `DELETE /wods/:id` | `box-core/specs/wods/api.md` y `users/api.md` |
 | Detalle y espera | `GET /wods/:id`, `GET /wods/:id/bookings`, `DELETE /bookings/:id` | `box-core/specs/wods/api.md` y `bookings/api.md` |
 | Membresías ADMIN | `GET /memberships`, `POST /memberships`, `PATCH /memberships/:id/status` | `box-core/specs/memberships/api.md` |
 | Solicitudes pendientes y confirmación de pago | `GET /plan-requests`, `POST /plan-requests/:request_id/confirm-payment`, `GET /users/:user_id` | `box-core/specs/plan-requests/api.md` y `users/api.md` |
 | Planes y promociones | `GET/POST/PATCH/DELETE /plans` | `box-core/specs/plans/api.md` (F8) |
 
-Todos los endpoints salvo `POST /users/register` usan JWT Bearer. En F7 el registro también se llama con token ADMIN para poder enviar `role`, con la salvedad de RN-FE-ADM-31 (token expirado → 401). El envelope es `success` / `data` / `meta`, `meta` solo aparece en listados y `total_pages` puede ser `0`; los errores exponen `error.code` y `request_id`; ver `api.md`.
+Todos los endpoints usan JWT Bearer. En F7 el alta usa `POST /users/invitations` con token `ADMIN`; `phone` es obligatorio y el backend devuelve el link de WhatsApp. Ante una sesión vencida se aplica RN-FE-ADM-31 (401). El envelope es `success` / `data` / `meta`, `meta` solo aparece en listados y `total_pages` puede ser `0`; los errores exponen `error.code` y `request_id`; ver `api.md`.
 
 ### 6.2 Datos confirmados
 

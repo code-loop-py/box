@@ -67,8 +67,8 @@ tests/e2e/admin.spec.ts
 - [x] `src/api/admin-users.ts`: `listUsers()`, `getUserById()`, `resolveUserNames()` e `inviteUser()` con `cache: 'no-store'` y manejo de envelope.
 - [x] `UserMetrics` ejecuta las cuatro consultas `GET /users?limit=1` en paralelo y pinta `156 Todos`, `148 Atletas`, `6 Entrenadores`, `2 Administradores` desde `meta.total`.
 - [x] `UserTable` muestra nombre, email, rol, «Alta» con `Hoy, 09:12`, estado activo y paginación «siguiente» desde `meta.total_pages`.
-- [x] `CreateUserForm` se abre desde `+ Nuevo`, envía `role` con `POST /users/register`, no inicia sesión y refresca el listado tras `201`.
-- [x] `POST /users/register` no reenvía un token expirado: si la sesión ADMIN no es válida, se renueva o se muestra el error de sesión sin reintentar (RN-FE-ADM-31).
+- [x] `CreateUserForm` se abre desde `+ Nuevo`, exige `phone`, envía `role` con `POST /users/invitations` y muestra la invitación de WhatsApp tras `201` sin iniciar sesión ni cerrar el diálogo automáticamente.
+- [x] `POST /users/invitations` exige la sesión ADMIN y no reenvía un token expirado: si no es válida, se renueva o se muestra el error sin reintentar (RN-FE-ADM-31).
 - [x] Mapear `USER_EMAIL_TAKEN`, `VALIDATION_ERROR` (por `details[].field`), `USER_ROLE_NOT_ALLOWED`, `RATE_LIMITED` y `request_id`.
 - [x] `UserTable` deshabilita «siguiente» con `page >= meta.total_pages` o `meta.total_pages === 0`.
 - [x] `Ver vencidas` queda como enlace a `/admin/memberships?status=EXPIRED` con un `TODO` de confirmación.
@@ -163,7 +163,7 @@ tests/e2e/admin.spec.ts
 - [x] Lecturas autenticadas con `cache: 'no-store'` y cliente HTTP único.
 - [x] Envelope `success`/`data`/`meta` y errores por `error.code` con `request_id` visible.
 - [x] `Idempotency-Key` estable en `POST /memberships` (opcional en el backend) y revalidación mediante `router.refresh()`.
-- [x] Errores de importe por `VALIDATION_ERROR` 400; paginación con `total_pages === 0`; `to` exclusivo en la agenda; `POST /users/register` sin token expirado.
+- [x] Errores de importe por `VALIDATION_ERROR` 400; paginación con `total_pages === 0`; `to` exclusivo en la agenda; `POST /users/invitations` con sesión ADMIN válida y `phone` requerido.
 - [x] Fechas en `America/Asuncion` y transporte UTC con `Z`.
 - [x] Cuatro estados en cada lista y diálogos accesibles.
 - [x] Hipótesis del OCR documentadas: `Molina`, `Ver vencidas`, `Hoy, 09:12`, `Tipo: todos`, `Sala principal`, `3 atletas` e iniciales.
@@ -190,7 +190,7 @@ tests/e2e/admin.spec.ts
 | El precio de plan cambia entre consulta y registro | Mostrar precio informativo y volver a resolver precio/estado de plan en el backend |
 | `to` exclusivo en `/wods` excluye el viernes | Enviar sábado `00:00` como `to` en la agenda semanal |
 | `meta.total_pages === 0` rompe la paginación | Deshabilitar «siguiente» con `page >= total_pages` o `total_pages === 0` |
-| Token expirado en `POST /users/register` (`@OptionalAuth`) | No adjuntar la cookie de sesión vencida; renovar antes de dar de alta |
+| Token expirado en `POST /users/invitations` | No adjuntar la cookie vencida; renovar antes de crear la invitación |
 | `PATCH /wods` con aforo menor a confirmados | Mostrar `confirmed_count` y dejar que el backend valide `WOD_CAPACITY_BELOW_BOOKINGS` |
 | F2 aún no incluye el menú ADMIN | Registrar bloqueante; F7 no crea un sidebar paralelo |
 | Copia involuntaria de lógica de F3/F4/F5/F6 | Reutilizar helpers existentes y revisar el diff antes de cerrar la feature |
