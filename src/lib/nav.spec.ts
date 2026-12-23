@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+﻿import { describe, expect, it } from 'vitest'
 import { getHeaderTitle, getNavItems } from '@/lib/nav'
 
 function labels(items: Array<{ label: string; href: string }>) {
@@ -14,11 +14,11 @@ describe('nav', () => {
     ])
   })
 
-  it('COACH comparte la navegación del portal atleta', () => {
+  it('COACH ve solo Turnos, Usuarios y Planes', () => {
     expect(labels(getNavItems('COACH'))).toEqual([
-      { label: 'Inicio', href: '/inicio' },
-      { label: 'Explorar clases', href: '/classes' },
-      { label: 'Mis reservas', href: '/bookings' },
+      { label: 'Agenda turnos', href: '/admin/schedule' },
+      { label: 'Usuarios', href: '/admin/users' },
+      { label: 'Planes', href: '/admin/plans' },
     ])
   })
 

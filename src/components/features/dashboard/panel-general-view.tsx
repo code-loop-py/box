@@ -22,8 +22,9 @@ export function PanelGeneralView() {
   const isAdmin = user.role === 'ADMIN'
 
   useEffect(() => {
-    if (!isAdmin) router.replace('/inicio')
-  }, [isAdmin, router])
+    if (user.role === 'COACH') router.replace('/admin/schedule')
+    else if (!isAdmin) router.replace('/inicio')
+  }, [isAdmin, router, user.role])
 
   if (!isAdmin) return <PanelFallback />
 

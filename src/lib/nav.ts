@@ -1,4 +1,4 @@
-import type { Role } from '@/types/api'
+﻿import type { Role } from '@/types/api'
 
 export type NavSection = 'atleta' | 'admin'
 
@@ -14,19 +14,19 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Inicio',
     href: '/inicio',
     section: 'atleta',
-    roles: ['ATHLETE', 'COACH'],
+    roles: ['ATHLETE'],
   },
   {
     label: 'Explorar clases',
     href: '/classes',
     section: 'atleta',
-    roles: ['ATHLETE', 'COACH'],
+    roles: ['ATHLETE'],
   },
   {
     label: 'Mis reservas',
     href: '/bookings',
     section: 'atleta',
-    roles: ['ATHLETE', 'COACH'],
+    roles: ['ATHLETE'],
   },
   {
     label: 'Panel general',
@@ -38,13 +38,13 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Agenda turnos',
     href: '/admin/schedule',
     section: 'admin',
-    roles: ['ADMIN'],
+    roles: ['ADMIN', 'COACH'],
   },
   {
     label: 'Usuarios',
     href: '/admin/users',
     section: 'admin',
-    roles: ['ADMIN'],
+    roles: ['ADMIN', 'COACH'],
   },
   {
     label: 'Membresías y pagos',
@@ -56,7 +56,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Planes',
     href: '/admin/plans',
     section: 'admin',
-    roles: ['ADMIN'],
+    roles: ['ADMIN', 'COACH'],
   },
   {
     label: 'Administración',

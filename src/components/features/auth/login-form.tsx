@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -30,7 +30,16 @@ export function LoginForm() {
     try {
       const { data } = await login({ email: email.trim(), password })
       saveSessionToken(data.access_token, data.expires_in)
-      const destination = next.startsWith('/') && !next.startsWith('//') ? next : '/'
+      const requested = next.startsWith('/') && !next.startsWith('//') ? next : '/'
+      const coachAllowed = ['/admin/schedule', '/admin/users', '/admin/plans']
+      const isCoachAllowed = (path: string) =>
+        coachAllowed.some((p) => path === p || path.startsWith(`${p}/`))
+      const destination =
+        data.user.role === 'COACH'
+          ? isCoachAllowed(requested)
+            ? requested
+            : '/admin/schedule'
+          : requested
       router.replace(destination)
       router.refresh()
     } catch (caught) {
