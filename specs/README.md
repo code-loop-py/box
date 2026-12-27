@@ -48,6 +48,7 @@ Convertir el diseño adjunto y los contratos de `box-core` en especificaciones e
 | F7 | Administración | [`admin/`](./admin/) | Usuarios, Agenda de turnos, Membresías y solicitudes pendientes (ADMIN) | F1, F2, F6 | Completo |
 | F8 | Planes y promociones | [`plans/`](./plans/) | Catálogo ADMIN, modal de alta/edición, promociones y precios para registrar pagos | F1, F2, F4, box-core `plans` | Completo |
 | F9 | Inicio del portal atleta | [`athlete-home/`](./athlete-home/) | Bienvenida, membresía, catálogo activo y solicitud de plan pendiente | F1, F2, F4, F8, box-core `plan-requests` | En validación |
+| F10 | Centro de ayuda y FAQ | [`help/`](./help/) | Manual de usuario por perfil y Preguntas frecuentes buscables (página pública estática) | F1–F9 | Completo |
 
 Cada feature contiene:
 
@@ -82,6 +83,7 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 | `/admin/schedule/[wodId]` | Detalle de turno y lista de espera | F7 | ADMIN |
 | `/admin/memberships` | Membresías y pagos (ADMIN) | F7 | ADMIN |
 | `/admin/plans` | Planes y promociones | F8 | ADMIN |
+| `/ayuda` | Centro de ayuda (Manual de usuario y Preguntas frecuentes) | F10 | Público / Todos |
 
 > «Panel general» es `/`, **no** `/admin`. La agenda es `/admin/schedule`, **no** `/admin/wods`. `/admin` es el hub de F7.
 
@@ -99,6 +101,7 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 | **5. Panel general** | Dashboard administrativo con métricas de operación | Fase 1–4 | Panel general en `/` con contadores reales |
 | **6. Administración** | Usuarios, agenda de turnos, detalle de turno, registro de pagos y catálogo de planes | Fase 2–4 | ABM ADMIN operativo, con precios de pago resueltos desde planes activos |
 | **7. Endurecimiento** | Accesibilidad, responsive, tests E2E, estados de error, performance | Fase 1–6 | Pipeline en verde y checklist visual completo |
+| **8. Centro de ayuda** | Página pública estática `/ayuda` con manual por perfil y FAQ buscable | Fase 1–7 | `/ayuda` estática accesible sin sesión, con búsqueda FAQ y pruebas en verde |
 
 **Regla:** no avanzar de fase sin que la anterior tenga sus tareas `[x]` y sus pruebas en verde.
 
@@ -133,6 +136,7 @@ Fuente única: `src/lib/nav.ts` (F2). No se crean grupos de ruta paralelos que r
 | RF-FE-10 | Gestionar usuarios, turnos, membresías y pagos según rol ADMIN. | Should | F7 |
 | RF-FE-11 | Administrar planes/promociones y usar automáticamente el precio vigente al registrar pagos. | Must | F8 |
 | RF-FE-12 | Mostrar planes vigentes al atleta y permitir solicitar uno; el backend conserva la solicitud como `PENDING` sin crear una membresía. | Must | F9 |
+| RF-FE-13 | Proveer un centro de ayuda estático y público en `/ayuda` con manual de usuario por perfil y sección de preguntas frecuentes filtrable y buscable. | Should | F10 |
 
 > F7 desglosa RF-FE-10 en RF-FE-10 a RF-FE-13 como propuesta; el alta formal de esos IDs queda fuera de este cambio.
 

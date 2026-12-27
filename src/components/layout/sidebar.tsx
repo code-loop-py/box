@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+import { HelpCircleIcon } from 'lucide-react'
 import { NavLinks } from '@/components/layout/nav-links'
 import { getInitials } from '@/lib/admin-view'
 import type { NavItem } from '@/lib/nav'
@@ -61,7 +63,17 @@ export function Sidebar({
           <NavLinks items={items} onNavigate={onClose} />
         </div>
 
-        <p className="mt-auto pt-6 text-xs text-muted">BOX · Gestión integral</p>
+        <div className="mt-auto space-y-3 pt-6">
+          <Link
+            href="/ayuda"
+            onClick={onClose}
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-brand-soft hover:text-foreground"
+          >
+            <HelpCircleIcon aria-hidden="true" className="size-4" />
+            <span>Centro de ayuda</span>
+          </Link>
+          <p className="px-3 text-xs text-muted">BOX · Gestión integral</p>
+        </div>
       </aside>
     </>
   )
