@@ -100,7 +100,7 @@ describe('membership-view', () => {
   })
 
   it('formatea el importe como PYG sin decimales', () => {
-    expect(formatCurrency(6240000)).toBe('$6.240.000')
+    expect(formatCurrency(6240000)).toBe('₲6.240.000')
   })
 
   it('marca el aviso de vencimiento próximo solo para ACTIVE con ≤ 7 días', () => {
@@ -110,7 +110,7 @@ describe('membership-view', () => {
     )
     expect(soon.daysRemaining).toBe(3)
     expect(soon.nearExpiration).toBe(true)
-    expect(soon.amountLabel).toBe('$6.240.000')
+    expect(soon.amountLabel).toBe('₲6.240.000')
     expect(soon.validityLabel).toBe('Vigente hasta el 20/11')
 
     const expiredSoon = toMembershipView(

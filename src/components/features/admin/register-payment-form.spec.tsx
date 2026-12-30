@@ -101,7 +101,7 @@ describe('RegisterPaymentForm', () => {
 
     const { form, onClose } = renderForm()
     await fillValidForm(user)
-    expect(screen.getByRole('textbox', { name: 'Importe a cobrar' })).toHaveValue('$140.000')
+    expect(screen.getByRole('textbox', { name: 'Importe a cobrar' })).toHaveValue('₲140.000')
 
     await submit(form)
     await waitFor(() =>
@@ -196,10 +196,10 @@ describe('RegisterPaymentForm', () => {
     const planSelect = screen.getByRole('combobox', { name: 'Plan' })
     const amountInput = screen.getByRole('textbox', { name: 'Importe a cobrar' })
     const plans = [
-      ['Mensual', '$140.000'],
-      ['Quincenal', '$70.000'],
-      ['Semanal', '$45.000'],
-      ['Por día', '$20.000'],
+      ['Mensual', '₲140.000'],
+      ['Quincenal', '₲70.000'],
+      ['Semanal', '₲45.000'],
+      ['Por día', '₲20.000'],
     ]
 
     for (const [plan, amount] of plans) {

@@ -56,7 +56,7 @@ describe('ConfirmPlanRequestPayment', () => {
     await user.click(screen.getByRole('button', { name: 'Registrar pago' }))
     expect(screen.getByRole('dialog')).toHaveTextContent('Lucía González')
     expect(screen.getByRole('dialog')).toHaveTextContent('Plan mensual')
-    expect(screen.getByRole('dialog')).toHaveTextContent('$180.000')
+    expect(screen.getByRole('dialog')).toHaveTextContent('₲180.000')
     expect(screen.getByRole('dialog')).toHaveTextContent('30 días')
     expect(screen.getByRole('dialog')).toHaveTextContent('2027-01-11')
 

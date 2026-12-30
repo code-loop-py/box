@@ -47,7 +47,7 @@ describe('toPanelGeneralView', () => {
   })
 
   it('formatea el importe del diseño con es-PY/PYG', () => {
-    expect(formatCurrency(6240000)).toBe('$6.240.000')
+    expect(formatCurrency(6240000)).toBe('₲6.240.000')
     expect(toPanelGeneralView({}).collectedAmount).toBeNull()
   })
 
