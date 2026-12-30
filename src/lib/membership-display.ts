@@ -26,9 +26,9 @@ export function canChangeStatus(from: MembershipStatus, to: MembershipStatus): b
   return STATUS_TRANSITIONS[from].includes(to)
 }
 
-/** Formato PYG del diseño: `$6.240.000` (el locale es-PY usa `Gs.` por defecto). */
+/** Formato PYG del diseño: `₲6.240.000` (símbolo oficial del guaraní sin decimales). */
 export function formatCurrency(amount: number): string {
-  return `$${new Intl.NumberFormat('es-PY', { maximumFractionDigits: 0 }).format(amount)}`
+  return `₲${new Intl.NumberFormat('es-PY', { maximumFractionDigits: 0 }).format(amount)}`
 }
 
 export const formatAmount = formatCurrency

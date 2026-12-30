@@ -13,7 +13,7 @@ describe('AdminMembershipMetrics', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
     expect(screen.getByText('2')).toBeInTheDocument()
     expect(screen.getByText('5')).toBeInTheDocument()
-    expect(screen.getByText('$1.234')).toBeInTheDocument()
+    expect(screen.getByText('₲1.234')).toBeInTheDocument()
     expect(screen.getByText('Membresías vigentes')).toBeInTheDocument()
     expect(screen.getByText('Membresías vencidas')).toBeInTheDocument()
     expect(screen.getByText('Pagos registrados')).toBeInTheDocument()
@@ -23,7 +23,7 @@ describe('AdminMembershipMetrics', () => {
   it('muestra cero cuando no hay membresías', () => {
     render(<AdminMembershipMetrics total={0} active={0} expired={0} totalAmount={0} />)
 
-    expect(screen.getByText('$0')).toBeInTheDocument()
+    expect(screen.getByText('₲0')).toBeInTheDocument()
     expect(screen.getAllByText('0')).toHaveLength(3)
   })
 })

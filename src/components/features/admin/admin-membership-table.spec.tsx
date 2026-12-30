@@ -96,7 +96,7 @@ describe('AdminMembershipTable', () => {
 
     expect(screen.getByRole('table')).toHaveTextContent('Jesús Medina')
     expect(screen.getByRole('table')).toHaveTextContent('Plan mensual')
-    expect(screen.getByRole('table')).toHaveTextContent('$180.000')
+    expect(screen.getByRole('table')).toHaveTextContent('₲180.000')
     expect(screen.getByRole('table')).toHaveTextContent('Pendiente')
     expect(screen.getByRole('button', { name: 'Registrar pago' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toHaveTextContent('Camila Ruiz')

@@ -94,7 +94,7 @@ describe('AthleteHomeView', () => {
     expect(
       screen.getByRole('heading', { name: 'Tu único límite sos vos, Lucía.' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('$135.000')).toBeInTheDocument()
+    expect(screen.getByText('₲135.000')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Solicitar plan' }))
     expect(mocks.createPlanRequest).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Enviar solicitud' }))

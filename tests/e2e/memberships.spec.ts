@@ -91,7 +91,7 @@ function pickCurrent(list: MembershipDTO[]): MembershipDTO | null {
 }
 
 function formatAmount(amount: number): string {
-  return `$${new Intl.NumberFormat('es-PY', { maximumFractionDigits: 0 }).format(amount)}`
+  return `₲${new Intl.NumberFormat('es-PY', { maximumFractionDigits: 0 }).format(amount)}`
 }
 
 test.describe.serial('Membresías · atleta', () => {
