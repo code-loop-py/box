@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
 export function UserMenu({
@@ -57,8 +58,16 @@ export function UserMenu({
         <div
           role="menu"
           aria-label="Opciones de usuario"
-          className="absolute right-0 top-full z-30 mt-2 w-48 rounded-lg border bg-surface p-1 shadow-lg"
+          className="absolute right-0 top-full z-30 mt-2 w-56 rounded-lg border bg-surface p-1 shadow-lg"
         >
+          <Link
+            href="/ayuda"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-brand-soft"
+          >
+            Ayuda y preguntas frecuentes
+          </Link>
           <button
             type="button"
             role="menuitem"

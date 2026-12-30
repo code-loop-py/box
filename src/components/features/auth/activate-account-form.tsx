@@ -119,6 +119,14 @@ export function ActivateAccountForm({ token }: { token: string }) {
         >
           Ir a ingresar
         </Link>
+        <div className="mt-4 text-center">
+          <Link
+            href="/ayuda?seccion=faq"
+            className="text-xs font-medium text-muted underline underline-offset-4 hover:text-foreground"
+          >
+            Ver guía de activación y preguntas frecuentes
+          </Link>
+        </div>
       </div>
     )
   }
@@ -188,6 +196,15 @@ export function ActivateAccountForm({ token }: { token: string }) {
           {pending ? 'Guardando…' : 'Crear contraseña e ingresar'}
         </button>
       </form>
+
+      <div className="mt-6 border-t pt-4 text-center">
+        <Link
+          href="/ayuda?seccion=faq"
+          className="text-xs font-medium text-muted underline underline-offset-4 hover:text-foreground"
+        >
+          Ver guía de activación y preguntas frecuentes
+        </Link>
+      </div>
     </div>
   )
 }

@@ -1,5 +1,6 @@
-﻿'use client'
+'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ApiError } from '@/api/client'
@@ -119,6 +120,15 @@ export function LoginForm() {
           {pending ? 'Ingresando…' : 'Ingresar'}
         </button>
       </form>
+
+      <div className="mt-6 border-t pt-4 text-center">
+        <Link
+          href="/ayuda?seccion=acceso"
+          className="text-xs font-medium text-muted underline underline-offset-4 hover:text-foreground"
+        >
+          ¿Necesitás ayuda para ingresar?
+        </Link>
+      </div>
     </div>
   )
 }
