@@ -22,6 +22,11 @@ const CARDS = [
     title: 'Membresías y pagos',
     description: 'Vigencias claras. Cuentas al día.',
   },
+  {
+    href: '/admin/plans',
+    title: 'Planes',
+    description: 'Definí qué ofrecés, precios y promociones de cada plan.',
+  },
 ]
 
 export default function AdminHubPage() {
@@ -32,7 +37,7 @@ export default function AdminHubPage() {
         title="Administración"
         subtitle="Accesos rápidos a la gestión del box."
       />
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {CARDS.map((card) => (
           <Link
             key={card.href}
