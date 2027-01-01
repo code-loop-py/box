@@ -63,6 +63,9 @@ describe('help-manual content y helpers', () => {
     expect(byErrorCode).toHaveLength(1)
     expect(byErrorCode[0]?.id).toBe('faq-eliminar-plan')
 
+    const byMobile = filterFaqs(FAQ_ITEMS, { query: 'iphone' })
+    expect(byMobile.some((item) => item.id === 'faq-instalar-en-celular')).toBe(true)
+
     const empty = filterFaqs(FAQ_ITEMS, { query: 'termino-inexistente-xyz' })
     expect(empty).toEqual([])
   })

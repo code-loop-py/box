@@ -162,6 +162,72 @@ export const MANUAL_GUIDES: Record<ManualGuideId, ManualGuide> = {
         },
       },
       {
+        id: 'instalar-iphone',
+        title: 'Agregar BOX al escritorio en iPhone (iOS)',
+        summary:
+          'Podés dejar el ícono de BOX en la pantalla de inicio de tu iPhone para entrar en un toque y a pantalla completa, sin descargar nada de la App Store.',
+        steps: [
+          {
+            title: 'Abrí el portal en Safari',
+            description:
+              'Ingresá a BOX desde Safari. Si abriste el link desde WhatsApp, tocá el ícono de la brújula (Safari) abajo a la derecha para salir del navegador interno.',
+          },
+          {
+            title: 'Tocá el botón Compartir',
+            description:
+              'Presioná el ícono del cuadrado con la flecha hacia arriba en la barra inferior de Safari.',
+          },
+          {
+            title: 'Elegí «Agregar a inicio»',
+            description:
+              'Deslizá hacia abajo en el menú de opciones y tocá «Agregar a inicio» (o «Add to Home Screen»).',
+          },
+          {
+            title: 'Confirmá con «Agregar»',
+            description:
+              'Dejá el nombre «BOX» y tocá «Agregar» arriba a la derecha. El ícono aparecerá en tu pantalla de inicio listo para usar.',
+          },
+        ],
+        callout: {
+          tone: 'tip',
+          title: '¿No ves la opción «Agregar a inicio»?',
+          body: 'En iPhone esta opción funciona desde Safari (no desde el navegador interno de WhatsApp). Si estás en Safari y no aparece de entrada, deslizá el menú hacia abajo.',
+        },
+      },
+      {
+        id: 'instalar-android',
+        title: 'Agregar BOX al escritorio en Android',
+        summary:
+          'En Android podés instalar el acceso directo de BOX desde Google Chrome para abrir el portal como una aplicación.',
+        steps: [
+          {
+            title: 'Abrí el portal en Google Chrome',
+            description:
+              'Si entraste desde un enlace en WhatsApp, tocá los tres puntos arriba a la derecha y seleccioná «Abrir en Chrome».',
+          },
+          {
+            title: 'Abrí el menú de Chrome (⋮)',
+            description:
+              'Tocá el ícono de los tres puntos verticales en la esquina superior derecha del navegador.',
+          },
+          {
+            title: 'Tocá «Instalar aplicación» o «Agregar a la pantalla principal»',
+            description:
+              'Según la versión de Android y Chrome, la opción puede aparecer con uno de esos dos nombres.',
+          },
+          {
+            title: 'Confirmá con «Instalar» o «Agregar»',
+            description:
+              'Aceptá el aviso y el ícono de BOX quedará en el escritorio de tu celular para ingresar directamente.',
+          },
+        ],
+        callout: {
+          tone: 'info',
+          title: 'Siempre actualizado y sin ocupar espacio',
+          body: 'No necesitás descargar nada desde Google Play ni App Store: el acceso directo abre siempre la última versión de BOX.',
+        },
+      },
+      {
         id: 'zona-horaria',
         title: 'Horarios y zona horaria del box',
         summary:
@@ -482,6 +548,27 @@ export const FAQ_ITEMS: FaqItem[] = [
       'Por seguridad, tu sesión tiene una duración limitada (1 hora por defecto). Cuando vence el token, el sistema te lleva nuevamente a /login para que vuelvas a ingresar.',
     keywords: ['vencida', 'deslogueo', 'token', 'salio'],
     relatedCode: 'AUTH_TOKEN_EXPIRED',
+  },
+  {
+    id: 'faq-instalar-en-celular',
+    category: 'acceso',
+    question: '¿Cómo agrego BOX a la pantalla de inicio de mi celular (iPhone o Android)?',
+    answer:
+      'En iPhone: abrí BOX en Safari (salí del navegador interno de WhatsApp), tocá Compartir (cuadrado con flecha hacia arriba), elegí «Agregar a inicio» y confirmá con «Agregar». En Android: abrí BOX en Google Chrome, tocá el menú de tres puntos (⋮) arriba a la derecha, elegí «Instalar aplicación» o «Agregar a la pantalla principal» y confirmá.',
+    keywords: [
+      'iphone',
+      'ios',
+      'safari',
+      'android',
+      'chrome',
+      'instalar',
+      'app',
+      'escritorio',
+      'pantalla de inicio',
+      'acceso directo',
+      'celular',
+      'telefono',
+    ],
   },
 
   // Membresías y pagos

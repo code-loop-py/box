@@ -42,7 +42,7 @@ La página es **pública y 100 % estática** (generada en `next build`), de modo
 
 | Tab (`seccion`) | Título visible | Contenido cubierto |
 |---|---|---|
-| `acceso` | **Primer ingreso** | Activación desde link de WhatsApp (`/activar-cuenta/...`), vigencia de 7 días y un solo uso, requisitos de contraseña (10–72 caracteres, letra + número, distinta al email/nombre, no común), inicio/cierre de sesión y límite de 5 intentos/min. |
+| `acceso` | **Primer ingreso** | Activación desde link de WhatsApp (`/activar-cuenta/...`), vigencia de 7 días y un solo uso, requisitos de contraseña (10–72 caracteres, letra + número, distinta al email/nombre, no común), inicio/cierre de sesión, límite de 5 intentos/min e instalación de acceso directo en iPhone (Safari) y Android (Chrome). |
 | `atletas` | **Atletas** | Portal `/inicio` y solicitud de planes (`PENDING`), consulta de cuota y recordatorios por email (`/memberships`, avisos a 5/2/0 días con datos de transferencia y WhatsApp), explorar y reservar clases (`/classes`, confirmada vs lista de espera `#N`), mis reservas y cancelaciones con promoción automática (`/bookings`). |
 | `admin` | **Administración** | Panel general (`/`), alta de usuarios con invitación WhatsApp, edición y baja lógica (`/admin/users`), catálogo de planes y promociones con los 3 campos obligatorios (`/admin/plans`), confirmación de solicitudes pendientes, cobro manual y cambio de estado de membresías (`/admin/memberships`), agenda semanal, roster y cancelación de turnos (`/admin/schedule`). |
 | `coach` | **Entrenadores** | Gestión de agenda de turnos asignados, consulta de asistentes/lista de espera y regla de membresía activa si reserva como atleta. |
@@ -56,6 +56,7 @@ La página es **pública y 100 % estática** (generada en `next build`), de modo
 3. **El enlace de WhatsApp dice que venció o no es válido, ¿qué hago?** — Enlace de un solo uso con vigencia de 7 días; si ya se activó, ir a `/login`; si venció, pedir nueva invitación al administrador.
 4. **Me aparece «Demasiados intentos» al iniciar sesión, ¿se bloqueó mi cuenta?** — Límite temporal de 5 intentos/min por correo; esperar el tiempo indicado y reintentar.
 5. **¿Por qué se cerró mi sesión sola?** — Expiración por seguridad (1 hora por defecto) con retorno a `/login`.
+6. **¿Cómo agrego BOX a la pantalla de inicio de mi celular (iPhone o Android)?** — Pasos en Safari (iPhone) y Chrome (Android) para agregar el acceso directo tipo app.
 
 #### Categoría: `membresias` — Membresías, planes y pagos
 6. **¿Por qué no puedo reservar una clase si ya tengo cuenta?** — Requisito de membresía `ACTIVE` y vigente (`MEMBERSHIP_REQUIRED`).

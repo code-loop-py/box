@@ -28,6 +28,12 @@ describe('HelpCenter', () => {
     expect(
       screen.getByRole('heading', { name: 'Activación de cuenta e inicio de sesión' }),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Agregar BOX al escritorio en iPhone (iOS)' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Agregar BOX al escritorio en Android' }),
+    ).toBeInTheDocument()
   })
 
   it('permite navegar entre pestañas del manual y saltar a Preguntas frecuentes', async () => {
@@ -66,7 +72,7 @@ describe('HelpCenter', () => {
     render(<HelpCenter />)
 
     await user.click(screen.getByRole('button', { name: 'Clases y reservas' }))
-    expect(screen.getByText(/Mostrando 5 de 20 preguntas/)).toBeInTheDocument()
+    expect(screen.getByText(/Mostrando 5 de 21 preguntas/)).toBeInTheDocument()
 
     const search = screen.getByRole('searchbox', { name: 'Buscar en preguntas frecuentes' })
     await user.type(search, 'lista de espera')
@@ -85,6 +91,6 @@ describe('HelpCenter', () => {
     expect(screen.getByText('No encontramos preguntas para esa búsqueda')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
-    expect(screen.getByText('Mostrando 20 de 20 preguntas')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 21 de 21 preguntas')).toBeInTheDocument()
   })
 })
